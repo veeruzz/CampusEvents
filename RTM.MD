@@ -1,6 +1,6 @@
 # Requirements traceability matrix — working draft
 
-SRS v1.4.0 identifies CR-005 as proposed; later lessons use its rules. Confirm approval with instructor. No observed runtime evidence yet.
+SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor before claiming full conformance.
 
 | Requirement | Status | Evidence |
 |---|---|---|
@@ -83,4 +83,13 @@ SRS v1.4.0 identifies CR-005 as proposed; later lessons use its rules. Confirm a
 | UC-007 | PENDING | Not verified |
 | UC-008 | PENDING | Not verified |
 
-Lesson 01: SRS §3.1–3.2 and §9.2: MVC skeleton, EventsController, Razor view, CSS, component test authored; execution pending.
+## Lesson 01 evidence (2026-12-07)
+
+| SRS reference | Status | Observed evidence |
+|---|---|---|
+| §3.1–3.2 | PARTIAL | .NET SDK 10.0.404 restore succeeded. Build succeeded with 0 warnings and 0 errors. `Index_ReturnsViewWithExpectedTemporaryTitle` passed (1 total, 0 failed, 0 skipped). |
+| §9.2 | VERIFIED (Lesson 01 scope) | Kestrel and `curl.exe`: `/`, `/Events` and `/Home/Privacy` returned 200 `text/html; charset=utf-8`. `/css/site.css` returned 200 `text/css`. `/Events/NoSuchAction` returned 404. Edge rendered the Events preview with heading hierarchy, navigation and footer. Browser input verified Tab, Shift+Tab, visible focus and Enter on Events. Shared links reached Privacy and Home. Home loaded its stylesheet and fit at 1280 and 390 CSS pixels. Events fit at 390 CSS pixels. Application logs confirmed `EventsController` handled the request. |
+
+`/Home/Privacy` resolved through the conventional route to `HomeController.Privacy()`, `Views/Home/Privacy.cshtml` and `_Layout.cshtml`, returning a 200 HTML document. For the contract exercise, temporarily declaring `@model int` produced an HTTP 500 and a logged `System.InvalidOperationException` identifying the string/int mismatch. Restored `@model string`. An intentionally incorrect expected test title produced the expected `Assert.Equal()` failure. Restored the assertion and reran the suite successfully.
+
+MSBuild ran with `-m:1 --disable-build-servers` and the build used `-p:UseSharedCompilation=false` in the restricted environment. The first restricted HTTP run needed `--Logging:EventLog:LogLevel:Default=None` because Windows denied writes to the event log. A subsequent run outside that restriction, using `dotnet run --project src/CampusEvents --no-build --launch-profile http` with default logging, started successfully on `http://localhost:5080`.

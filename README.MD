@@ -1,7 +1,7 @@
 # Campus Events Management System (CEMS)
 Course Project #1 — ASP.NET Core MVC, Razor and project-owned CSS.
 
-## Lesson 01 — source draft, verification pending
+## Lesson 01 — MVC checkpoint
 Prerequisites: .NET 10 SDK and Git. From the solution root:
 ```sh
 dotnet restore
@@ -11,4 +11,4 @@ dotnet run --project src/CampusEvents
 ```
 Open the printed URL; inspect Home, Privacy and Events. The Events preview should display Student Research Showcase at Student Center. Verify navigation and keyboard focus at narrow and desktop widths. For HTTPS run `dotnet dev-certs https --trust` and use `--launch-profile https`.
 
-No build or test has been executed in the authoring environment (SDK absent). Do not label this checkpoint verified until actual results are recorded. Database, identity, remaining workflows and deployment are not implemented. No live URL yet.
+Verified with .NET SDK 10.0.404 and Edge. See [RTM.MD](RTM.MD) for the build, test, HTTP and browser observations. [PROGRESS.md](PROGRESS.md) tracks the remaining lessons and deployment.
