@@ -68,13 +68,13 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | FR-SRH-002 | VERIFIED | SQL Server regression confirmed chronological ordering and the ID tie-breaker. Edge confirmed the seed chronology. |
 | FR-SRH-003 | VERIFIED (Lesson 02 public Details) | SQL Server test loaded Category and Organizer. Edge returned 200 for Published IDs 1–3 and 6, and 404 for Draft ID 4 and missing ID 999999. |
 | FR-SRH-004 | PARTIAL | Browser confirmed event fields and configured capacity. Active-registration availability remains pending. |
-| FR-SRH-005 | PENDING | Not verified |
-| FR-SRH-006 | PENDING | Not verified |
-| FR-SRH-007 | PENDING | Not verified |
+| FR-SRH-005 | VERIFIED | SQL Server regression matched independently by title and location within the public catalog. |
+| FR-SRH-006 | VERIFIED | SQL Server regression combined search and Category and excluded records outside the selected Category. |
+| FR-SRH-007 | VERIFIED | SQL Server regression returned zero results for a term that matched a Draft only. |
 | FR-SRH-008 | DEFERRED | Cancelled ID 5 returned 404 under the Lesson 02 Published-only contract. |
-| FR-SRH-009 | PENDING | Not verified |
+| FR-SRH-009 | VERIFIED | SQL Server and HTTP regressions covered supported sizes, page boundaries, tied dates, and malformed values. |
 | NFR-USA-004 | PENDING | Not verified |
-| UC-001 | PARTIAL | Public catalog and Details verified. Search, filters, pagination, and registration availability remain pending. |
+| UC-001 | PARTIAL | Catalog, Details, search, filters, and pagination verified. Registration availability and cancelled direct links remain pending. |
 | UC-002 | PENDING | Not verified |
 | UC-003 | PENDING | Not verified |
 | UC-004 | PENDING | Not verified |
@@ -127,3 +127,34 @@ erDiagram
 - During a catalog request, EF Core logged the SQL join to `Categories`, the predicate `[e].[Status] = 1 AND [e].[StartDateTime] > @now`, and `ORDER BY [e].[StartDateTime], [e].[Id]`. Filtering and ordering occurred before rows reached Razor. Result count remains unbounded in this lesson.
 - In the query exercise, `ToQueryString()` before execution showed both predicates and both sort keys. The expected four titles materialized in this order: Earlier Seminar, Same-Time B, Same-Time A, Later Workshop. Removing the Published predicate on the local practice branch left the SQL cutoff and sorting intact, but materialized Draft Planning and Cancelled Mixer as well. The regression failed on the extra rows. Restoring the predicate returned the original four titles and the test passed. The practice branch and diagnostic lines were removed.
 - On a fresh disposable Development database at `http://localhost:5081/Events`, applying the migration and starting CEMS seeded six records. Restarting CEMS preserved their IDs, titles, and start dates. After moving Published starts and ends into the past in that database, all six records remained. Edge received HTTP 200 and rendered “There are no upcoming published events to display.” with zero event cards. The disposable host and database were cleaned up.
+
+## Lesson 03 evidence (2026-12-08)
+
+- 21 xUnit cases passed with SQL Server LocalDB, including the inherited Details, capacity, and seed cases. The omitted-size action test returned four fixture records, one page, and size 10. HTTP host tests exercised MVC binding and Razor for a malformed page (200, first page) and malformed or unsupported sizes (400 with the shared error document).
+- Size 25 split tied start times across the first and second pages in the 55-row regression. The second page started at Workshop 26, and the two pages had no duplicate IDs. Size 10 and size 50 also produced the expected boundary rows.
+- Edge headless verified the two-event baseline in an isolated Development database at `http://localhost:5081`. With 52 added fictional workshops, the unfiltered total was 54. Sizes 10, 25, and 50 had final pages with four events. The size-25 middle page displayed 26–50 and all four navigation links. The Academic workshop filter showed 52 results and clamped page 999 to page 3 with two rows. Next and Last retained search, Category, and size. Submitting a new search returned page 1. Clear kept size 25. Bad sizes rendered HTTP 400, malformed and nonpositive page numbers returned page 1 with HTTP 200, and a nonmatching search rendered no range or links. Visible keyboard focus, the local stylesheet, and absence of horizontal overflow were verified at 1280 and 390 CSS pixels. The disposable database was cleaned up.
+- In the temporary ordering exercise, SQL logged `ORDER BY [e].[StartDateTime]` after removing the ID tie-breaker. The page counts stayed stable in the sample, but a tied pair can straddle a page boundary with no SQL guarantee of its order. Removing `pageSize` from the Next link caused the browser URL check to report a missing size instead of 25. Restoring both expressions recovered the intended ordering and retained criteria.
+
+```mermaid
+flowchart LR
+    A["GET /Events?search=Library&categoryId=1&page=999&pageSize=25"] --> B["MVC binds four untrusted query values"]
+    B --> C["Validate page size and compose Published, future, text, and category predicates"]
+    C --> D["SQL Server COUNT of matching records"]
+    D --> E["Clamp page to matching range"]
+    E --> F["SQL Server sorts by start and ID, then retrieves one bounded page"]
+    F --> G["Razor derives range and links from EventSearchViewModel"]
+```
+
+The matching count determines the last page. The page query retrieves only the selected slice. The server applies public eligibility before fetching records and sending HTML to the browser.
+
+### Pagination decision
+
+| Criterion | Current offset pages | Keyset continuation |
+|---|---|---|
+| Direct access and Last | Page numbers and a counted last page | Sequential continuation by default |
+| SQL work | Deep offsets can scan or skip many matches | A composite index can seek from the last start and ID |
+| Concurrent inserts | Earlier inserts can shift offsets | Earlier inserts leave an existing forward cursor valid |
+| URL | Page number and existing filter parameters | Cursor token plus filter parameters |
+| Complexity | Normalize a number and count matches | Encode and validate a cursor and define backward behavior |
+
+Keep offset pagination for the course catalog because its contract requires direct pages and Last. For a larger sequential feed, compare execution plans and latency for deep offset and an indexed keyset query. Keyset loses the catalog's direct navigation, and mutable event dates can still move records while a visitor browses.

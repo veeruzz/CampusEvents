@@ -15,3 +15,8 @@
 - Added the catalog models, SQL Server context, Development initializer, catalog and Details views, and SQL Server test fixture. Migration `20261207055359_InitialCemsCatalog` was verified against LocalDB.
 - On 2026-12-08, restore and build passed with .NET SDK 10.0.405. The six SQL Server cases passed. Edge verified the catalog, Details, 404 responses, keyboard focus, responsive widths, and empty state. Completed the seed upgrade, restart, relational integrity, and query mutation exercises. See [RTM.MD](RTM.MD) for evidence.
 - Development used UTC−04:00. Course approval of the time policy remains to be confirmed. Search, filtering, and pagination follow in Lesson 03.
+
+## Lesson 03 checkpoint
+
+- Branch `lesson-03` starts at `d2f04a0`. The public catalog has SQL Server search, Category filtering, bounded pagination with sizes 10, 25, and 50, and an explanatory HTTP 400 for explicit invalid sizes.
+- The 21-case LocalDB suite and the Edge browser scenarios for navigation, filters, query boundaries, focus, and responsive layout passed. The ordering and Next-link exercise was restored before committing. See [RTM.MD](RTM.MD).
