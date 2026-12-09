@@ -62,3 +62,27 @@
 - Debug and Release builds reported zero warnings and errors. Both complete LocalDB runs passed 115 of 115. Revoked Organizer permissions were denied on GET and POST with existing and fresh cookies. A committed Event remained unchanged.
 - Revalidated the two local bonus scenarios against the new Release. Two independent HTTPS sessions competed for one seat and SQL retained one Registration. A real SQL connection failure returned a correlated HTTP 500 without the protected fields in the tested log sink.
 - The release bundle and checksum passed local inspection. Publication, deployment, institutional decisions, hosted workflow runs, and videos remain pending. See [FINAL-REMEDIATION.md](FINAL-REMEDIATION.md).
+
+## Coordinación entre agentes
+
+Codex y Claude comparten este único checkout. Este tablero es la referencia común desde el 2026-12-09.
+
+| Campo | Valor |
+|---|---|
+| Turno de escritura | **LIBRE** |
+| Tarea | Ninguna |
+| Base | `final-remediation` @ `ce1ecd9` |
+| Actualizado | 2026-12-09, integración de Claude Code |
+
+**Roles.** Codex implementa y corrige. Claude audita sin modificar código, pruebas, workflows ni Release. El propietario decide los cambios de rol, las autorizaciones y las discrepancias.
+
+**Protocolo de turno**
+
+1. **Comprobar.** Ejecutar `git status -sb` y leer este tablero. Si el turno es del otro agente o hay cambios ajenos sin commit, detenerse y avisar al propietario. Solo se permite leer.
+2. **Tomar.** Cambiar el turno a `CODEX` o `CLAUDE`, con tarea y base. Compilar, probar y editar requieren el turno, porque `bin/`, `obj/` y LocalDB son compartidos.
+3. **Trabajar.** Un solo agente activo. Sin clones ni worktrees permanentes. No descartar, guardar en stash ni reescribir trabajo ajeno.
+4. **Ceder.** Dejar el árbol limpio con un commit autorizado, o listar aquí los archivos pendientes. Registrar resultado y siguiente paso, y volver a `LIBRE`.
+
+Un turno que parezca abandonado solo lo libera el propietario. Los procesos abiertos de un agente no equivalen a tener el turno.
+
+**Flujo de hallazgos.** `FINAL-AUDIT.md` y `FINAL-REMEDIATION.md` se conservan intactos como evidencia histórica de Codex. Claude registra sus hallazgos exclusivamente en `CLAUDE-INDEPENDENT-AUDIT.md`, con IDs `C01`, `C02`…. Codex no edita ese archivo: anota aquí la disposición de cada ID y actualiza `RTM.MD` con la evidencia. Claude reverifica y Codex no cierra sus propias correcciones. Antes de abrir o corregir algo, buscar su ID para no duplicarlo.
