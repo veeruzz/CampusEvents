@@ -117,7 +117,7 @@ public class EventsControllerTests
 		}
 
 		await using var verify = database.CreateContext();
-		var controller = new EventsController(NullLogger<EventsController>.Instance, verify, clock)
+		var controller = new EventsController(NullLogger<EventsController>.Instance, verify, clock, null!)
 		{
 			ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
 		};
@@ -177,7 +177,7 @@ public class EventsControllerTests
 		await using var verify = database.CreateContext();
 		foreach (int requestedId in new[] { draftId, int.MaxValue })
 		{
-			var controller = new EventsController(NullLogger<EventsController>.Instance, verify, clock)
+			var controller = new EventsController(NullLogger<EventsController>.Instance, verify, clock, null!)
 			{
 				ControllerContext = new ControllerContext
 				{
@@ -195,7 +195,7 @@ public class EventsControllerTests
 		var httpContext = new DefaultHttpContext();
 		httpContext.Request.QueryString = new QueryString(queryString);
 
-		var controller = new EventsController(NullLogger<EventsController>.Instance, context, clock)
+		var controller = new EventsController(NullLogger<EventsController>.Instance, context, clock, null!)
 		{
 			ControllerContext = new ControllerContext
 			{

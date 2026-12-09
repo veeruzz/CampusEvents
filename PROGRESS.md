@@ -25,3 +25,8 @@
 
 - Branch `lesson-04` starts at `cfc9eae`. Identity registration, sign-in, sign-out, and participant authorization are in place, with Development-only role provisioning and the non-destructive Identity migration.
 - The complete 30-case SQL Server suite passed. Edge HTTPS checked the three account types and logout, and the disposable migration exercise confirmed existing ownership and rejected a conflicting legacy email before assigning roles. Development credentials are configured outside Git. See [RTM.MD](RTM.MD).
+
+## Lesson 05 checkpoint
+
+- Branch `lesson-05` starts at `8344e14`. Organizer-only management, validated create and edit forms, server-assigned ownership and Draft status, and the Location exercise are complete.
+- The 42-case LocalDB suite passed, including the independent equal-time boundary and foreign-owner Write denial. Edge HTTPS and a SQL readback verified create, edit, eligibility, and responsive rendering. See [RTM.MD](RTM.MD).

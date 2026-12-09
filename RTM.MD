@@ -43,12 +43,12 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | FR-ADM-005 | PENDING | Not verified |
 | FR-ADM-006 | PENDING | Not verified |
 | FR-ADM-007 | PENDING | Not verified |
-| FR-EVT-001 | PENDING | Not verified |
-| FR-EVT-002 | PENDING | Not verified |
+| FR-EVT-001 | VERIFIED (Lesson 05) | HTTPS browser and SQL Server HTTP regressions verified creation with the authenticated organizer ID. |
+| FR-EVT-002 | VERIFIED (Lesson 05) | Creation persisted Draft status even when the request included a different status. |
 | FR-EVT-003 | PENDING | Not verified |
-| FR-EVT-004 | PENDING | Not verified |
-| FR-EVT-005 | PENDING | Not verified |
-| FR-EVT-006 | PENDING | Not verified |
+| FR-EVT-004 | VERIFIED (Lesson 05) | SQL Server HTTP tests covered required input, chronology, capacity, and Category existence. |
+| FR-EVT-005 | VERIFIED (Lesson 05) | Organizer management returned only owned Events. The Location label and value rendered at laptop and mobile widths. |
+| FR-EVT-006 | PARTIAL | Owner-only Draft edit verified. Published edit and registration-dependent invariants follow in later lessons. |
 | FR-EVT-007 | PENDING | Not verified |
 | FR-EVT-008 | PENDING | Not verified |
 | FR-EVT-009 | PENDING | Not verified |
@@ -194,3 +194,23 @@ sequenceDiagram
 ```
 
 The application derives the caller from the validated Identity ticket. A typed URL still reaches authorization, and an arbitrary client identity header has no role in constructing the principal.
+
+## Lesson 05 evidence
+
+- The 42-case LocalDB suite passed. The application and tests compiled successfully. MVC HTTP tests covered organizer-only access, owner-scoped Manage, server-assigned Draft status and owner, invalid create and edit without writes, and 404 for foreign or ineligible Edit resources. SQL verification of the exact equal-start/end case confirmed the existing row was unchanged, the submitted location survived validation, and Category options were rebuilt.
+- Edge headless on `https://localhost:5081` verified the management Location label and value, form labels, and absence of horizontal overflow at 1280 and 390 CSS pixels. A fictional Draft submitted with equal start and end redisplayed chronology feedback and retained Location and Category. A corrected submission created the Draft and redirected to Manage. The owner edited its location. The SQL query returned exactly one record with the expected owner, Draft status, and edited location. Public Details returned 404 and a catalog search returned zero cards.
+
+```mermaid
+flowchart TD
+    A["POST Create or Edit with editable fields"] --> B["Organizer role and antiforgery filters"]
+    B --> C{"Edit request?"}
+    C -->|Yes| D["Find owned Draft by route ID or return 404"]
+    C -->|No| E["Resolve Identity organizer and assign Draft for new row"]
+    D --> F["Check bound required fields, chronology, capacity, and stored Category"]
+    E --> F
+    F -->|Invalid| G["Rebuild Category options and render validation feedback"]
+    F -->|Valid| H["Assign editable values and save through SQL constraints"]
+    H --> I["Redirect to Manage"]
+```
+
+Role membership establishes organizer access, and the Edit predicate checks ownership independently. Create derives the owner and status from server state. A later refactor could share the editable-field assignment after the form and ownership checks. Regressions should preserve invalid form values, foreign-ID denial, server-assigned ownership and status, and the unchanged rows after rejection.
