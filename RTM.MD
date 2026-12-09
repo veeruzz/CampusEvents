@@ -67,11 +67,11 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | FR-SRH-001 | VERIFIED | SQL Server catalog regression and Edge confirmed Published future-start eligibility. |
 | FR-SRH-002 | VERIFIED | SQL Server regression confirmed chronological ordering and the ID tie-breaker. Edge confirmed the seed chronology. |
 | FR-SRH-003 | VERIFIED (Lesson 02 public Details) | SQL Server test loaded Category and Organizer. Edge returned 200 for Published IDs 1–3 and 6, and 404 for Draft ID 4 and missing ID 999999. |
-| FR-SRH-004 | PARTIAL | Browser confirmed event fields and configured capacity. Active-registration availability remains pending. |
+| FR-SRH-004 | VERIFIED | Browser and SQL Server confirmed the configured capacity and availability changes on register and cancellation. |
 | FR-SRH-005 | VERIFIED | SQL Server regression matched independently by title and location within the public catalog. |
 | FR-SRH-006 | VERIFIED | SQL Server regression combined search and Category and excluded records outside the selected Category. |
 | FR-SRH-007 | VERIFIED | SQL Server regression returned zero results for a term that matched a Draft only. |
-| FR-SRH-008 | PARTIAL | Lesson 06 verifies retained direct Details and excluded browse results for a Cancelled event. Registration enforcement follows in Lesson 07. |
+| FR-SRH-008 | VERIFIED | Cancelled direct Details display the notice, catalog excludes Cancelled, and Lesson 07 verifies registration refusal. |
 | FR-SRH-009 | VERIFIED | SQL Server and HTTP regressions covered supported sizes, page boundaries, tied dates, and malformed values. |
 | NFR-USA-004 | PENDING | Not verified |
 | UC-001 | PARTIAL | Catalog, Details, search, filters, and pagination verified. Registration availability and cancelled direct links remain pending. |
@@ -229,3 +229,17 @@ Role membership establishes organizer access, and the Edit predicate checks owne
 | Cancelled | Refused | Refused | Refused | Refused |
 
 Every command requires Organizer authorization, a valid token, and an owner-scoped lookup. Lesson 07 adds the Registration-to-Event foreign key and checks that Draft deletion requires zero current rows and that Published capacity cannot fall below the current row count. Registration, capacity edits, and deletion must coordinate on the same Event record while re-reading counts and changing state.
+
+## Lesson 07 evidence
+
+- A fresh disposable LocalDB database applied `20261209040906_AddRegistrations`. SQL Server listed the unique `IX_Registrations_UserId_EventId` and the Event lookup index. Migration review confirmed restrictive Event and User foreign keys, with the pre-existing Event and Identity tables retained.
+- For Event ID 1, a separate SQL connection held the Event update lock in session 53. The authenticated Edge Registration request became session 52, waiting on `LCK_M_U`. After releasing the blocker, the browser displayed confirmation and remaining capacity changed from 1 to 0. My Registrations listed the event, and cancellation returned remaining capacity to 1. Final SQL readback found zero current Registration rows and capacity 1. Details fit 1280 and 390 CSS pixels.
+- All 83 xUnit cases passed. Two separate authenticated HTTP clients contended for a Capacity 1 Event, using an antiforgery token from each session. One redirect displayed registration confirmation, the other displayed the full-capacity alert, and SQL Server retained exactly one row belonging to the confirmed participant. The concurrent Register vs Published Edit tests preserved count ≤ capacity. Tests also rejected exact-start register/cancel, missing Event references, Cancelled registration and deletion of a Draft with a current Registration.
+
+| Operation with capacity 20 and 19 current registrations | First lock holder | Second request after lock release | Result |
+|---|---|---|---|
+| Register and edit capacity to 19 | Register counts 19 and commits the twentieth row | Edit sees 20 and refuses 19 | Count 20, capacity 20 |
+| Same operations | Edit counts 19 and commits capacity 19 | Register sees 19 out of 19 and refuses | Count 19, capacity 19 |
+| Both read without the lock | Both can read count 19 before either commits | Both may accept their writes | Count 20, capacity 19 is possible |
+
+User/Event pair uniqueness is enforced by the SQL unique index. An invalid Event ID is blocked by the SQL foreign key. Capacity is an aggregate invariant enforced by the locked count-and-insert transaction. Organizer deletion checks for existing Registration rows under the Event lock and the restrictive foreign key protects the physical delete.

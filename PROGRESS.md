@@ -35,3 +35,8 @@
 
 - Branch `lesson-06` starts at `dafc0ff`. Verified guarded publication and cancellation, deletion confirmation, Published editing, direct Cancelled Details, and owner-scoped Draft previews.
 - All 66 SQL Server cases passed. Edge HTTPS and SQL readback verified lifecycle results and responsive management. The separate Organizer-only Draft preview preserves the public Draft 404 and verifies foreign-owner denial. See [RTM.MD](RTM.MD).
+
+## Lesson 07 checkpoint
+
+- Branch `lesson-07` starts at `e0fb347`. Registration data, live availability, protected registration/cancellation, My Registrations, and Registration-dependent Organizer rules are implemented.
+- All 83 SQL Server cases passed, including two independently authenticated HTTP requests for one remaining place. Edge HTTPS demonstrated lock waiting, confirmation, and cancellation with SQL readback. See [RTM.MD](RTM.MD).
