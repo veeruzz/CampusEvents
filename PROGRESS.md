@@ -40,3 +40,8 @@
 
 - Branch `lesson-07` starts at `e0fb347`. Registration data, live availability, protected registration/cancellation, My Registrations, and Registration-dependent Organizer rules are implemented.
 - All 83 SQL Server cases passed, including two independently authenticated HTTP requests for one remaining place. Edge HTTPS demonstrated lock waiting, confirmation, and cancellation with SQL readback. See [RTM.MD](RTM.MD).
+
+## Lesson 08 checkpoint
+
+- Branch `lesson-08` starts at `d301331`. Organizer rosters, bounded Administrator Event oversight with SQL-derived counts, Organizer membership management, and Category CRUD and integrity are implemented.
+- All 99 LocalDB cases passed. Edge HTTPS and SQL readback checked administrator counts, owner roster access, category migration and validation, and cancellation preserving ownership and registrations. See [RTM.MD](RTM.MD).

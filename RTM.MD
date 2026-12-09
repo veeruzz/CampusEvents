@@ -11,7 +11,7 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | BR-AUT-002 | PENDING | Not verified |
 | BR-AUT-003 | PENDING | Not verified |
 | BR-AUT-004 | PENDING | Not verified |
-| BR-CAT-001 | PENDING | Not verified |
+| BR-CAT-001 | VERIFIED | SQL Server unique index rejected case variants and HTTP forms displayed field errors. |
 | BR-CAT-002 | VERIFIED (Lesson 02 schema) | Applied SQL Server foreign key uses NO_ACTION for category deletion. |
 | BR-EVT-001 | PARTIAL | SQL Server migration enables the chronological date constraint. Form validation remains pending. |
 | BR-EVT-002 | PENDING | Not verified |
@@ -243,3 +243,21 @@ Every command requires Organizer authorization, a valid token, and an owner-scop
 | Both read without the lock | Both can read count 19 before either commits | Both may accept their writes | Count 20, capacity 19 is possible |
 
 User/Event pair uniqueness is enforced by the SQL unique index. An invalid Event ID is blocked by the SQL foreign key. Capacity is an aggregate invariant enforced by the locked count-and-insert transaction. Organizer deletion checks for existing Registration rows under the Event lock and the restrictive foreign key protects the physical delete.
+
+## Lesson 08 evidence
+
+- In a populated disposable database, the preflight queries found no case-insensitive trimmed duplicates and no overlength names. Migration `20261209041715_EnforceCategoryNameUniqueness` preserved the existing Category ID and gave Name a 100-character Unicode limit with the explicit case-insensitive collation. The model retains the restrictive Event relationship.
+- Edge HTTPS at `https://localhost:5081` verified Admin oversight page clamping, HTTP 400 for size 37, and rendering at 1280 and 390 CSS pixels. Administrator-only oversight showed one current registration on the Event card through the SQL projection, with no participant-list link. The owner signed in separately and saw the fictional participant on the authorized roster. Administrator cancellation kept the original Event, Organizer ID, and current Registration; SQL readback showed Cancelled status and count 1.
+- Edge also verified a Category name was trimmed, a case-variant duplicate showed a field error, and an unused Category was removed through its confirmation form.
+- All 99 xUnit cases passed on LocalDB. The dual-role foreign roster test displayed two fictional participants and capacity 28 of 30, and ordinary foreign Organizer returned 404 without either contact. Tests confirmed Organizer grant/removal on fresh sign-in, unchanged Event ownership, and preservation of a referenced Category and Event after a confirmed deletion attempt. Whitespace and overlength input created no Category rows.
+
+```mermaid
+flowchart LR
+    A["Browser POST /AdminCategories/DeleteConfirmed/{id}"] --> B["Identity and Administrator authorization"]
+    B --> C["Antiforgery filter"]
+    C --> D["Controller reads the Category and Event references"]
+    D --> E["SQL Server restricts deletion if referenced"]
+    E --> F["Redirect and rendered confirmation or refusal"]
+```
+
+Direct action tests reach the controller decision, relational tests observe constraints and persisted rows, HTTP tests add role, token, and routing behavior, and browser checks add rendered labels, feedback, and layout.
