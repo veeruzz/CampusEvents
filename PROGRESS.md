@@ -20,3 +20,8 @@
 
 - Branch `lesson-03` starts at `d2f04a0`. The public catalog has SQL Server search, Category filtering, bounded pagination with sizes 10, 25, and 50, and an explanatory HTTP 400 for explicit invalid sizes.
 - The 21-case LocalDB suite and the Edge browser scenarios for navigation, filters, query boundaries, focus, and responsive layout passed. The ordering and Next-link exercise was restored before committing. See [RTM.MD](RTM.MD).
+
+## Lesson 04 checkpoint
+
+- Branch `lesson-04` starts at `cfc9eae`. Identity registration, sign-in, sign-out, and participant authorization are in place, with Development-only role provisioning and the non-destructive Identity migration.
+- The complete 30-case SQL Server suite passed. Edge HTTPS checked the three account types and logout, and the disposable migration exercise confirmed existing ownership and rejected a conflicting legacy email before assigning roles. Development credentials are configured outside Git. See [RTM.MD](RTM.MD).

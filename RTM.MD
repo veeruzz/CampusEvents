@@ -29,13 +29,13 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | BR-REG-004 | PENDING | Not verified |
 | BR-REG-005 | PENDING | Not verified |
 | BR-REG-006 | PENDING | Not verified |
-| FR-ACC-001 | PENDING | Not verified |
-| FR-ACC-002 | PENDING | Not verified |
-| FR-ACC-003 | PENDING | Not verified |
+| FR-ACC-001 | VERIFIED (Lesson 04) | HTTPS browser registration created a fictional account and displayed confirmation. |
+| FR-ACC-002 | VERIFIED (Lesson 04) | HTTP regressions rejected missing display name, mismatched confirmation, weak password and duplicate email without an extra row. |
+| FR-ACC-003 | VERIFIED (Lesson 04) | Identity cookie admitted the signed-in account to the protected participant page. |
 | FR-ACC-004 | PENDING | Not verified |
-| FR-ACC-005 | PENDING | Not verified |
-| FR-ACC-006 | PENDING | Not verified |
-| FR-ACC-007 | PENDING | Not verified |
+| FR-ACC-005 | VERIFIED (Lesson 04) | With a valid antiforgery token, POST logout ended the session. A tokenless POST returned 400 and the existing session continued. |
+| FR-ACC-006 | PARTIAL | Anonymous calls to the participant area redirected to Login. Later lessons add protected organizer and administrator workflows. |
+| FR-ACC-007 | VERIFIED (Lesson 04) | Local return opened the participant area and nonlocal return fell back to Events. |
 | FR-ADM-001 | PENDING | Not verified |
 | FR-ADM-002 | PENDING | Not verified |
 | FR-ADM-003 | PENDING | Not verified |
@@ -158,3 +158,39 @@ The matching count determines the last page. The page query retrieves only the s
 | Complexity | Normalize a number and count matches | Encode and validate a cursor and define backward behavior |
 
 Keep offset pagination for the course catalog because its contract requires direct pages and Last. For a larger sequential feed, compare execution plans and latency for deep offset and an indexed keyset query. Keyset loses the catalog's direct navigation, and mutable event dates can still move records while a visitor browses.
+
+## Lesson 04 evidence
+
+- Build succeeded with zero warnings or errors and all 30 LocalDB-backed xUnit cases passed. The registration cases used real MVC form submissions. Missing display name and unequal confirmation produced field errors, weak password produced Identity feedback, and duplicate email produced an account conflict. Database assertions confirmed the three invalid submissions created no row and duplicate registration left one row.
+- On a populated disposable database, `20261208235822_AddIdentityAuthentication` preserved the existing Event ID, Category ID, and `OrganizerId` of `seed-organizer-001`. Both Event foreign keys survived. SQL Server showed the new email, username, and role indexes. Migration review confirmed the forward migration adds Identity columns and tables and keeps the existing user and Event tables. The rollback removes the added schema.
+- A disposable legacy user with the configured Administrator email and an empty normalized email caused Development startup to report the conflict. SQL Server showed zero roles and zero role assignments. After removing that fixture row, startup created the two expected stable role memberships and retained the original Event ownership.
+- Edge headless on `https://localhost:5081` verified account creation, the anonymous Login redirect and local return, each of the Participant, Organizer, and Administrator identity labels, and logout at 390 CSS pixels. The catalog and Published Details remained reachable, malformed page size returned 400, and missing Details returned 404. The browser database and credentials were disposable.
+
+| Request or session boundary | Observed result |
+|---|---|
+| Anonymous GET /Participant | Redirect to Login with /Participant as the return URL. |
+| Login with an unknown email or wrong password | Same generic error and no protected session. |
+| Valid credentials and local return | Identity issued an application cookie. Next request to /Participant returned 200. |
+| Valid credentials and nonlocal return | Redirect to Events on the local site. |
+| POST logout without antiforgery token, then with token | First request returned 400 and protected access stayed available. Second ended the session and the following protected GET redirected to Login. |
+| Test-only organizer endpoint before and after role assignment | 403 before trusted assignment, 200 after a fresh sign-in. Participant access remained 200. |
+
+```mermaid
+sequenceDiagram
+    participant Browser
+    participant MVC
+    participant Identity
+    Browser->>MVC: GET /Participant
+    MVC-->>Browser: Challenge, then local Login URL
+    Browser->>MVC: GET Login with client-controlled return URL
+    MVC-->>Browser: Form and antiforgery token
+    Browser->>MVC: POST email, password, token, return URL
+    MVC->>Identity: Validate credentials after antiforgery validation
+    Identity-->>Browser: Protected application cookie
+    MVC-->>Browser: Local redirect
+    Browser->>MVC: GET /Participant with application cookie
+    MVC->>Identity: Validate ticket and reconstruct principal
+    MVC-->>Browser: Authorize authenticated principal and render participant page
+```
+
+The application derives the caller from the validated Identity ticket. A typed URL still reaches authorization, and an arbitrary client identity header has no role in constructing the principal.
