@@ -4,13 +4,23 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 
 | Requirement | Status | Evidence |
 |---|---|---|
+| AC-001 | Local | UC-001–005 mediante HTTP, SQL Server y/o navegador. |
+| AC-002 | Local | UC-001–005 mediante HTTP, SQL Server y/o navegador. |
+| AC-003 | Local | UC-001–005 mediante HTTP, SQL Server y/o navegador. |
+| AC-004 | Local | UC-001–005 mediante HTTP, SQL Server y/o navegador. |
+| AC-005 | Parcial | Invariantes, Organizer y Admin constatados localmente. A04, CR-005 y alcance de pruebas pendientes. |
+| AC-006 | Parcial | Invariantes, Organizer y Admin constatados localmente. A04, CR-005 y alcance de pruebas pendientes. |
+| AC-007 | Parcial | Invariantes, Organizer y Admin constatados localmente. A04, CR-005 y alcance de pruebas pendientes. |
 | AC-008 | PARTIAL | Local application restart and isolated backup/restore preserve data. Approved host restart/redeployment remains pending. |
-| AC-010 | VERIFIED (local) | The local Release suite passed 111 tests covering eligibility, SQL Server contention and authorization. |
+| AC-009 | Local | Negativas, 500 genérico y 111 pruebas. A02 limita la seguridad del diagnóstico. |
+| AC-010 | VERIFIED (local) | Debug and Release each passed 115 tests covering eligibility, SQL Server contention, live role revocation and safe failure. |
+| AC-011 | Parcial | Calidad local y ramas de prueba identificadas. Pendientes NFR operativos, accesibilidad y compatibilidad. |
+| AC-012 | PENDING | Requires approved Azure deployment and hosted end-to-end evidence. |
 | AC-013 | VERIFIED (local) | README documents .NET 10, SQL Server LocalDB, configuration, migrations and commands. |
-| BR-AUT-001 | PENDING | Not verified |
-| BR-AUT-002 | VERIFIED (local) | Independent Organizer ownership and unprivileged-role denial tested. |
-| BR-AUT-003 | PENDING | Not verified |
-| BR-AUT-004 | PENDING | Not verified |
+| BR-AUT-001 | Local | Atributos, challenge, AccessDenied y antiforgery. Pruebas HTTP de los tres roles autenticados. |
+| BR-AUT-002 | PARTIAL | Live membership, owner checks and separately scoped dual-role roster behavior verified locally. Exhaustive dual-role mutation coverage remains pending. |
+| BR-AUT-003 | Local | Atributos, challenge, AccessDenied y antiforgery. Pruebas HTTP de los tres roles autenticados. |
+| BR-AUT-004 | Local | Atributos, challenge, AccessDenied y antiforgery. Pruebas HTTP de los tres roles autenticados. |
 | BR-CAT-001 | VERIFIED | SQL Server unique index rejected case variants and HTTP forms displayed field errors. |
 | BR-CAT-002 | VERIFIED (Lesson 02 schema) | Applied SQL Server foreign key uses NO_ACTION for category deletion. |
 | BR-EVT-001 | PARTIAL | SQL Server migration enables the chronological date constraint. Form validation remains pending. |
@@ -19,25 +29,25 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | BR-EVT-004 | PARTIAL | Applied SQL Server foreign key links Events to Categories. Organizer workflows remain pending. |
 | BR-EVT-005 | VERIFIED (Lesson 02 catalog) | Fixed-clock relational regression and Edge confirmed Published future-start eligibility. |
 | BR-EVT-006 | VERIFIED (local) | HTTP and coordinated-write tests verified cancellation refusal at or after start. |
-| BR-EVT-007 | PENDING | Not verified |
+| BR-EVT-007 | Local | Catálogo, cancelación y negativa a republicar Cancelled. HTTP con estados y reloj fijo. |
 | BR-EVT-008 | VERIFIED (local) | A persisted Registration prevented Draft deletion. |
 | BR-EVT-009 | VERIFIED (local) | Published capacity below the current Registration count was rejected in SQL Server-backed HTTP tests. |
-| BR-EVT-010 | PENDING | Not verified |
-| BR-REG-001 | PENDING | Not verified |
-| BR-REG-002 | PENDING | Not verified |
-| BR-REG-003 | PENDING | Not verified |
-| BR-REG-004 | PENDING | Not verified |
-| BR-REG-005 | PENDING | Not verified |
-| BR-REG-006 | PENDING | Not verified |
+| BR-EVT-010 | Local | Delete bloqueado por inscripción, mínimo de capacidad y rechazo de edición de Cancelled. SQL/HTTP con relectura. |
+| BR-REG-001 | Local | Autenticación, par único, cupo bajo bloqueo, elegibilidad, cancelación propia y recálculo. |
+| BR-REG-002 | Local | Autenticación, par único, cupo bajo bloqueo, elegibilidad, cancelación propia y recálculo. |
+| BR-REG-003 | Local | Autenticación, par único, cupo bajo bloqueo, elegibilidad, cancelación propia y recálculo. |
+| BR-REG-004 | Local | Autenticación, par único, cupo bajo bloqueo, elegibilidad, cancelación propia y recálculo. |
+| BR-REG-005 | Local | Autenticación, par único, cupo bajo bloqueo, elegibilidad, cancelación propia y recálculo. |
+| BR-REG-006 | Local | Autenticación, par único, cupo bajo bloqueo, elegibilidad, cancelación propia y recálculo. |
 | FR-ACC-001 | VERIFIED (Lesson 04) | HTTPS browser registration created a fictional account and displayed confirmation. |
 | FR-ACC-002 | VERIFIED (Lesson 04) | HTTP regressions rejected missing display name, mismatched confirmation, weak password and duplicate email without an extra row. |
 | FR-ACC-003 | VERIFIED (Lesson 04) | Identity cookie admitted the signed-in account to the protected participant page. |
-| FR-ACC-004 | PENDING | Not verified |
+| FR-ACC-004 | Local con límites | Alta, unicidad secuencial, login válido y error uniforme, logout, protección y retorno. Faltan A04/A08. |
 | FR-ACC-005 | VERIFIED (Lesson 04) | With a valid antiforgery token, POST logout ended the session. A tokenless POST returned 400 and the existing session continued. |
 | FR-ACC-006 | PARTIAL | Anonymous calls to the participant area redirected to Login. Later lessons add protected organizer and administrator workflows. |
 | FR-ACC-007 | VERIFIED (Lesson 04) | Local return opened the participant area and nonlocal return fell back to Events. |
 | FR-ADM-001 | VERIFIED (local) | Tested direct routes with an authenticated non-Administrator. |
-| FR-ADM-002 | VERIFIED (local) | HTTP grant/revoke and fresh sessions changed access while preserving the Event owner. |
+| FR-ADM-002 | VERIFIED (local) | Existing and fresh sessions are refused on Organizer GET and POST immediately after removal; SQL confirms no membership and unchanged Event. |
 | FR-ADM-003 | VERIFIED (local) | Authenticated HTTP verified page sizes, first/middle/last links, malformed and out-of-range requests, HTTP 400, empty state, and retained redirect state. |
 | FR-ADM-004 | VERIFIED (local) | Browser and HTTP verified eligible cross-owner cancellation and persistence. |
 | FR-ADM-005 | VERIFIED (local) | Browser and HTTP tested valid create, trimming and duplicate rejection. |
@@ -73,15 +83,33 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | FR-SRH-007 | VERIFIED | SQL Server regression returned zero results for a term that matched a Draft only. |
 | FR-SRH-008 | VERIFIED | Cancelled direct Details display the notice, catalog excludes Cancelled, and Lesson 07 verifies registration refusal. |
 | FR-SRH-009 | VERIFIED | SQL Server and HTTP regressions covered supported sizes, page boundaries, tied dates, and malformed values. |
-| NFR-USA-004 | PENDING | Not verified |
+| NFR-ACC-001 | Parcial | Nombres, H1, semántica y foco histórico. Falta evaluación completa con teclado, contraste y lector de pantalla. |
+| NFR-ACC-002 | Parcial | Nombres, H1, semántica y foco histórico. Falta evaluación completa con teclado, contraste y lector de pantalla. |
+| NFR-ACC-003 | Parcial | Nombres, H1, semántica y foco histórico. Falta evaluación completa con teclado, contraste y lector de pantalla. |
+| NFR-COM-001 | Parcial | Catálogo histórico Edge/Chrome y 26 URLs en tres anchos con Edge. Faltan flujos protegidos en segundo navegador y host aprobado. |
+| NFR-COM-002 | Parcial | Catálogo histórico Edge/Chrome y 26 URLs en tres anchos con Edge. Faltan flujos protegidos en segundo navegador y host aprobado. |
+| NFR-PER-001 | Parcial | Ensayo histórico local de escala SRS. Entorno aprobado sin medir. |
+| NFR-PER-002 | Local | Filtro, orden y límite SQL antes de materializar. A07. |
+| NFR-REL-001 | Local | Persistencia, negativas sin escritura parcial y cupo. Reinicio y restore histórico. Azure pendiente. |
+| NFR-REL-002 | Local | Persistencia, negativas sin escritura parcial y cupo. Reinicio y restore histórico. Azure pendiente. |
+| NFR-REL-003 | Local | Persistencia, negativas sin escritura parcial y cupo. Reinicio y restore histórico. Azure pendiente. |
+| NFR-SEC-001 | PARTIAL | Local ownership and live Organizer membership verified for GET/POST. Approved host and operational access controls remain pending. |
+| NFR-SEC-002 | Local | Identity, hashing del framework y antiforgery probado en mutaciones. |
+| NFR-SEC-003 | Local | Identity, hashing del framework y antiforgery probado en mutaciones. |
+| NFR-SEC-004 | Local, detección limitada | Historial alcanzable y JSON revisados por patrones. Custodia del host pendiente. |
+| NFR-SEC-005 | VERIFIED (local) | Production GET and POST SQL connection failures returned correlated safe 500 responses; tested diagnostics excluded SQL target and credentials. |
+| NFR-USA-001 | Parcial | Navegación por rol, feedback y confirmaciones observados. Faltan recorridos asistivos y datos adversos. |
+| NFR-USA-002 | Parcial | Navegación por rol, feedback y confirmaciones observados. Faltan recorridos asistivos y datos adversos. |
+| NFR-USA-003 | Parcial | Navegación por rol, feedback y confirmaciones observados. Faltan recorridos asistivos y datos adversos. |
+| NFR-USA-004 | Parcial | Navegación por rol, feedback y confirmaciones observados. Faltan recorridos asistivos y datos adversos. |
 | UC-001 | PARTIAL | Catalog, Details, search, filters, and pagination verified. Registration availability and cancelled direct links remain pending. |
-| UC-002 | PENDING | Not verified |
-| UC-003 | PENDING | Not verified |
-| UC-004 | PENDING | Not verified |
-| UC-005 | PENDING | Not verified |
-| UC-006 | PENDING | Not verified |
-| UC-007 | PENDING | Not verified |
-| UC-008 | PENDING | Not verified |
+| UC-002 | Local | Catálogo/Details y alta/login/logout/challenge. Demostración desde URL desplegada pendiente. |
+| UC-003 | Local | Inscripción, confirmación/cupo, Mine y cancelación propia. Demostración remota pendiente. |
+| UC-004 | Local | Inscripción, confirmación/cupo, Mine y cancelación propia. Demostración remota pendiente. |
+| UC-005 | Local con límites | Gestión propia, roster, conteos y excepción dual. A04 y evidencia remota pendientes. |
+| UC-006 | Local con límites | Gestión propia, roster, conteos y excepción dual. A04 y evidencia remota pendientes. |
+| UC-007 | Local con límites | Categorías, roles, lista transversal y cancelación. CR-005, A04 y demo remota pendientes. |
+| UC-008 | Local con límites | Categorías, roles, lista transversal y cancelación. CR-005, A04 y demo remota pendientes. |
 
 ## Lesson 01 evidence (2026-12-07)
 
@@ -279,3 +307,11 @@ Direct action tests reach the controller decision, relational tests observe cons
 - The EF CLI generated the idempotent migration SQL. Applying it twice to a separate disposable LocalDB database left four migration history entries each time. SQL Server warned about theoretical maximum clustered composite key lengths on Identity's logins, tokens, and roles tables. The migration and the tested Identity operations succeeded with application-generated identifiers.
 - In an authenticated disposable Administrator HTTP session, 36 Events gave four pages at size 10, two at size 25, and one at size 50. The first, middle, and last pages showed the expected navigation links. Malformed and negative page values selected the first page, excess values selected the last, invalid size returned 400, and an empty database displayed the explicit empty-state message.
 - No hosted CI/CD, Azure provisioning, live smoke check, or production migration was executed. The course time-zone policy, production cost and host authorization remain open. The [handoff](docs/Lesson-10-Handoff.md) and [demonstration checklist](docs/Demonstration-Checklist.md) record the remaining live acceptance evidence.
+
+## Final remediation evidence
+
+- `TestResults/FinalRemediationDebug.trx` and `TestResults/FinalRemediationRelease.trx` each record **115 passed, 0 failed, 0 skipped**. Both build commands reported zero warnings and errors. The original 111 cases remain, including the expanded grant/removal test.
+- SQL-backed HTTP checks denied Organizer GET and POST immediately after membership removal with both the old cookie and a fresh sign-in. The old cookie retained ordinary Participant access, and a fresh read confirmed the Event fields and owner were unchanged.
+- The new Release at `https://localhost:5085` produced two POST 302 responses from independent participant sessions. Follow-up Details returned one confirmation and one Full alert. SQL confirmed capacity 1 and persisted count 1.
+- At `https://localhost:5086`, the Production Release returned Home 200 and a generic Events 500 with reference `0HNQM97TA1AIT:00000001` after a real missing-catalog SQL error. The same reference and the HTTP 500 status were present in the logs. The tested database name, instance, connection metadata and stack details were absent. Separate integration tests covered both GET and Login POST.
+- The ZIP contains 154 entries and matches SHA-256 `36B363DECF70626868F6B16539C112419C72E43801FFF9A39F19E6643E37268D`. See [FINAL-REMEDIATION.md](FINAL-REMEDIATION.md) for archive inspection and residual risks.

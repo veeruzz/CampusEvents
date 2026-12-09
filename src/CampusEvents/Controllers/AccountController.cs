@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace CampusEvents.Controllers;
 
@@ -43,7 +45,17 @@ public class AccountController : Controller
 			DisplayName = model.DisplayName
 		};
 
-		var result = await _userManager.CreateAsync(user, model.Password);
+		IdentityResult result;
+		try
+		{
+			result = await _userManager.CreateAsync(user, model.Password);
+		}
+		catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 2601 or 2627 })
+		{
+			// Another request can insert the normalized username after Identity's precheck.
+			if (await _userManager.FindByNameAsync(model.Email) is null) throw;
+			result = IdentityResult.Failed(_userManager.ErrorDescriber.DuplicateUserName(model.Email));
+		}
 
 		if (result.Succeeded)
 		{

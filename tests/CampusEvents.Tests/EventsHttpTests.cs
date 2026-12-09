@@ -82,6 +82,7 @@ public class EventsHttpTests
 	[InlineData("/Events?page=abc&pageSize=10", HttpStatusCode.OK)]
 	[InlineData("/Events?pageSize=abc", HttpStatusCode.BadRequest)]
 	[InlineData("/Events?pageSize=0", HttpStatusCode.BadRequest)]
+	[InlineData("/Events?pageSize=10&pageSize=37", HttpStatusCode.BadRequest)]
 	public async Task Index_HandlesMalformedQueryThroughHttp(string path, HttpStatusCode expectedStatus)
 	{
 		await using var database = await IsolatedSqlServerDatabase.CreateAsync();

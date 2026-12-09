@@ -1307,12 +1307,25 @@ public class OrganizerEventHttpTests
 		using var promoted = Browser(host);
 		await SignInAsync(promoted, ParticipantEmail);
 		Assert.Equal(HttpStatusCode.OK, (await promoted.GetAsync("/Events/Manage")).StatusCode);
+		var organizerToken = await FormTokenAsync(promoted, $"/Events/Edit/{ownedId}");
+		var attemptedEdit = ValidFields(categoryId, organizerToken);
+		var originalFields = EventFields(await ReadEventAsync(database, ownedId));
 
 		var remove = await SendFormAsync(admin, $"/AdminUsers/RemoveOrganizer/{participantId}", fields);
 		Assert.Equal("/AdminUsers", Location(remove).AbsolutePath);
+		using var oldGet = await promoted.GetAsync("/Events/Manage");
+		Assert.Equal("/Account/AccessDenied", Location(oldGet).AbsolutePath);
+		using var oldPost = await SendFormAsync(promoted, $"/Events/Edit/{ownedId}", attemptedEdit);
+		Assert.Equal("/Account/AccessDenied", Location(oldPost).AbsolutePath);
+		using var baselineAccess = await promoted.GetAsync("/Participant");
+		Assert.Equal(HttpStatusCode.OK, baselineAccess.StatusCode);
+		Assert.DoesNotContain("Organizer Events", await baselineAccess.Content.ReadAsStringAsync());
 		using var demoted = Browser(host);
 		await SignInAsync(demoted, ParticipantEmail);
 		Assert.Equal("/Account/AccessDenied", Location(await demoted.GetAsync("/Events/Manage")).AbsolutePath);
+		var newToken = await FormTokenAsync(demoted, "/Participant");
+		using var newPost = await SendFormAsync(demoted, $"/Events/Edit/{ownedId}", ValidFields(categoryId, newToken));
+		Assert.Equal("/Account/AccessDenied", Location(newPost).AbsolutePath);
 
 		using var verification = host.Services.CreateScope();
 		var manager = verification.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -1326,6 +1339,7 @@ public class OrganizerEventHttpTests
 		Assert.NotNull(actingAdmin);
 		Assert.True(await manager.IsInRoleAsync(actingAdmin!, RoleNames.Administrator));
 		Assert.Equal(participantId, (await ReadEventAsync(database, ownedId)).OrganizerId);
+		Assert.Equal(originalFields, EventFields(await ReadEventAsync(database, ownedId)));
 	}
 
 	[Fact]

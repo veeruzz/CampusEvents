@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,50 @@ public class ProductionBoundaryTests
 	private const string Password = "FictionalBoundary7!";
 	private const string QueryMarker = "fictional-query-marker";
 	private const string CookieMarker = "fictional-cookie-marker";
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Production_MissingSqlDatabaseReturnsCorrelatedErrorWithoutConnectionMetadata(bool loginPost)
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var missingCatalog = "CemsMissing_" + Guid.NewGuid().ToString("N");
+		var target = new SqlConnectionStringBuilder(database.ConnectionString)
+		{
+			InitialCatalog = missingCatalog,
+			ConnectTimeout = 3
+		};
+		var logs = new CaptureLogs();
+		using var host = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+		{
+			builder.UseEnvironment("Production");
+			builder.UseSetting("ApplicationTime:Zone", "UTC");
+			builder.UseSetting("ConnectionStrings:DefaultConnection", target.ConnectionString);
+			builder.ConfigureLogging(logging => logging.AddProvider(logs));
+		});
+		using var client = CreateClient(host, "192.0.2.13");
+		using var response = loginPost
+			? await PostAsync(client, "/Account/Login", new Dictionary<string, string>
+			{
+				["Email"] = "sql-audit@example.test",
+				["Password"] = Password,
+				["__RequestVerificationToken"] = await GetTokenAsync(client, "/Account/Login")
+			})
+			: await client.GetAsync("/Events");
+		Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+		var html = await response.Content.ReadAsStringAsync();
+		Assert.Contains("Something went wrong", html);
+		var reference = Regex.Match(html, "<code>(?<trace>[^<]+)</code>").Groups["trace"].Value;
+		Assert.NotEmpty(reference);
+		Assert.Contains(logs.Messages, item => item.Contains("Unexpected request failure") && item.Contains(reference));
+		Assert.Contains(logs.Messages, item => item.Contains("StatusCode: 500"));
+		var captured = string.Join("\n", logs.Messages);
+		foreach (var marker in new[] { missingCatalog, target.DataSource, Password, target.ConnectionString, "ClientConnectionId" })
+		{
+			Assert.DoesNotContain(marker, html, StringComparison.OrdinalIgnoreCase);
+			Assert.DoesNotContain(marker, captured, StringComparison.OrdinalIgnoreCase);
+		}
+	}
 
 	[Fact]
 	public async Task Production_LogsBoundedMetadataForOkThrottledAndFaultResponses()

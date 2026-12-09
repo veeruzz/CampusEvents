@@ -1,4 +1,5 @@
 using System.Net;
+using System.Data.Common;
 using System.Text.RegularExpressions;
 using CampusEvents.Data;
 using CampusEvents.Models;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -31,7 +33,8 @@ public class AuthenticationHttpTests
 		return clock;
 	}
 
-	private static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database, FakeTimeProvider clock)
+	private static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database, FakeTimeProvider clock,
+		DbCommandInterceptor? interceptor = null)
 	{
 		return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
 		{
@@ -55,7 +58,10 @@ public class AuthenticationHttpTests
 				services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
 				services.RemoveAll<ApplicationDbContext>();
 				services.AddDbContext<ApplicationDbContext>(options =>
-					options.UseSqlServer(database.ConnectionString));
+				{
+					options.UseSqlServer(database.ConnectionString);
+					if (interceptor is not null) options.AddInterceptors(interceptor);
+				});
 
 				services.RemoveAll<TimeProvider>();
 				services.AddSingleton<TimeProvider>(clock);
@@ -235,6 +241,43 @@ public class AuthenticationHttpTests
 		using var scope = host.Services.CreateScope();
 		var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 		Assert.Equal(1, await users.Users.CountAsync());
+	}
+
+	[Fact]
+	public async Task CompetingAccountCreation_HandlesSqlUniqueCollision()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var gate = new AccountInsertGate();
+		using var host = CreateHost(database, FixedClock(), gate);
+		using var first = CreateBrowserClient(host);
+		using var second = CreateBrowserClient(host);
+		var responses = await Task.WhenAll(RegisterThroughFormAsync(first, "same@example.test"),
+			RegisterThroughFormAsync(second, "SAME@example.test"));
+		using var accepted = Assert.Single(responses, result => result.StatusCode == HttpStatusCode.Redirect);
+		using var refused = Assert.Single(responses, result => result.StatusCode == HttpStatusCode.OK);
+		Assert.Contains("already taken", await refused.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+		Assert.Equal(2, gate.Arrivals);
+		await using var verification = database.CreateContext();
+		Assert.Equal(1, await verification.Users.CountAsync());
+	}
+
+	private sealed class AccountInsertGate : DbCommandInterceptor
+	{
+		private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private int _arrivals;
+		public int Arrivals => _arrivals;
+
+		public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+			DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+			CancellationToken cancellationToken = default)
+		{
+			if (command.CommandText.Contains("INSERT INTO [AspNetUsers]", StringComparison.Ordinal))
+			{
+				if (Interlocked.Increment(ref _arrivals) == 2) _ready.TrySetResult();
+				await _ready.Task.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken);
+			}
+			return result;
+		}
 	}
 
 	[Fact]

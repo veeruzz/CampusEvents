@@ -67,7 +67,7 @@ else
 	</a>
 </p>
 
-@if (User.IsInRole(RoleNames.Organizer) && User.IsInRole(RoleNames.Administrator))
+@if (User.IsInRole(RoleNames.Administrator))
 {
 	<p><a asp-controller="Admin" asp-action="Events">Back to Administrator Event Oversight</a></p>
 }

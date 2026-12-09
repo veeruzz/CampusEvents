@@ -41,7 +41,8 @@ public class EventsController : Controller
 
 		var pageSizeWasSupplied = Request.Query.ContainsKey(nameof(pageSize));
 
-		if (pageSizeWasSupplied && (!pageSize.HasValue || !AllowedPageSizes.Contains(pageSize.Value)))
+		if (pageSizeWasSupplied && (Request.Query[nameof(pageSize)].Count != 1 ||
+			!pageSize.HasValue || !AllowedPageSizes.Contains(pageSize.Value)))
 		{
 			var errorViewModel = new ErrorPageViewModel
 			{
@@ -176,7 +177,7 @@ public class EventsController : Controller
 	}
 
 	[HttpGet]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	public async Task<IActionResult> DraftDetails(int id)
 	{
 		var organizer = await _userManager.GetUserAsync(User);
@@ -200,7 +201,7 @@ public class EventsController : Controller
 	}
 
 	[HttpGet]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	public async Task<IActionResult> Manage()
 	{
 		var organizer = await _userManager.GetUserAsync(User);
@@ -247,7 +248,7 @@ public class EventsController : Controller
 	}
 
 	[HttpGet]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	public async Task<IActionResult> Create()
 	{
 		var model = new EventInputModel();
@@ -256,7 +257,7 @@ public class EventsController : Controller
 	}
 
 	[HttpPost]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> Create(EventInputModel model)
 	{
@@ -289,7 +290,7 @@ public class EventsController : Controller
 	}
 
 	[HttpGet]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	public async Task<IActionResult> Edit(int id)
 	{
 		var organizer = await _userManager.GetUserAsync(User);
@@ -325,7 +326,7 @@ public class EventsController : Controller
 	}
 
 	[HttpPost]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> Edit(int id, EventInputModel model)
 	{
@@ -395,7 +396,7 @@ public class EventsController : Controller
 	}
 
 	[HttpPost]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> Publish(int id)
 	{
@@ -427,7 +428,7 @@ public class EventsController : Controller
 	}
 
 	[HttpPost]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> Cancel(int id)
 	{
@@ -459,7 +460,7 @@ public class EventsController : Controller
 	}
 
 	[HttpGet]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	public async Task<IActionResult> Delete(int id)
 	{
 		var organizer = await _userManager.GetUserAsync(User);
@@ -476,7 +477,7 @@ public class EventsController : Controller
 	}
 
 	[HttpPost]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> DeleteConfirmed(int id)
 	{
@@ -535,7 +536,7 @@ public class EventsController : Controller
 	}
 
 	[HttpGet]
-	[Authorize(Roles = RoleNames.Organizer)]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
 	public async Task<IActionResult> Registrations(int id)
 	{
 		var organizer = await _userManager.GetUserAsync(User);

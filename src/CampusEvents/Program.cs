@@ -1,5 +1,6 @@
 using CampusEvents.Data;
 using CampusEvents.Models;
+using CampusEvents.Security;
 using CampusEvents.Services;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Identity;
@@ -32,6 +33,23 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 	options.SignIn.RequireConfirmedAccount = false;
 })
 .AddEntityFrameworkStores<ApplicationDbContext>();
+
+builder.Services.AddAuthorizationBuilder().AddPolicy(RoleNames.CurrentOrganizer, policy =>
+{
+	policy.RequireAuthenticatedUser();
+	policy.RequireAssertion(async authorization =>
+	{
+		if (authorization.Resource is not HttpContext request) return false;
+		var users = request.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+		var userId = users.GetUserId(authorization.User);
+		if (userId is null) return false;
+		var organizerRole = users.NormalizeName(RoleNames.Organizer);
+		var database = request.RequestServices.GetRequiredService<ApplicationDbContext>();
+		return await database.UserRoles.AnyAsync(membership => membership.UserId == userId &&
+			database.Roles.Any(role => role.Id == membership.RoleId &&
+				role.NormalizedName == organizerRole), request.RequestAborted);
+	});
+});
 
 builder.Services.ConfigureApplicationCookie(options =>
 {

@@ -35,7 +35,7 @@ public class AdminController : Controller
 	{
 		// Match the public catalog's input contract, but do NOT apply its public eligibility predicate.
 		if (Request.Query.ContainsKey(nameof(pageSize)) &&
-			(!pageSize.HasValue || !AllowedPageSizes.Contains(pageSize.Value)))
+			(Request.Query[nameof(pageSize)].Count != 1 || !pageSize.HasValue || !AllowedPageSizes.Contains(pageSize.Value)))
 		{
 			Response.StatusCode = StatusCodes.Status400BadRequest;
 			return View("BadRequest", new ErrorPageViewModel

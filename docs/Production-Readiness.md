@@ -33,6 +33,10 @@ Exercise the runtime principal with real registration, Identity, category, and a
 
 **OPS-HTTP-LOG.** The HTTP middleware records method, path, status, and duration. Paths can contain record IDs. Restrict access and keep contact data out of path segments. Security action records contain UTC time, server-resolved actor, action, target, outcome, and correlation reference. Configured Production error handling records the error type and reference. Assign the deployment sink, access and retention to the hosting/security owner before enabling collection on the host.
 
+The Production configuration disables diagnostic categories by default and enables app-owned messages, metadata-only HTTP logs and host lifetime logs. Keep EF Core connection, command, query and update diagnostics disabled in the deployed sink. Recheck any host override or extra telemetry provider with a synthetic SQL connection failure before approving collection. The HTTP client and application diagnostics must agree on the recovery reference.
+
+Organizer endpoints consult current SQL Server membership when authorizing each request. A removal committed before the next authorization check denies that request even with a previously issued cookie. The account remains signed in for Participant access. A request already authorized before the removal can still finish. Treat other session and administrator revocation policies as separate operational controls.
+
 **OPS-ABUSE.** The lab budget is five account POSTs per canonical MVC action and remote peer in one minute with no queue. Using the canonical action shares a budget across route variations. Shared NAT users share a budget. The operator should measure legitimate traffic and use a trusted upstream or distributed policy if multiple hosts need a common limit. Identity preserves the inherited non-lockout decision to avoid account-targeted lockout. Deploy only after reviewing abuse monitoring with the Identity owner.
 
 ## Release decisions

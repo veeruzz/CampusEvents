@@ -1,4 +1,10 @@
 @using CampusEvents.Security
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
+@{
+	var canOrganize = Model is not ErrorViewModel && User.Identity?.IsAuthenticated == true &&
+		(await Authorization.AuthorizeAsync(User, Context, RoleNames.CurrentOrganizer)).Succeeded;
+}
 
 <!DOCTYPE html>
 <html lang="en">
@@ -53,7 +59,7 @@
 								</a>
 							</li>
 						}
-						@if (User.IsInRole(RoleNames.Organizer))
+						@if (canOrganize)
 						{
 							<li>
 								<a class="site-nav-link"
@@ -84,7 +90,7 @@
 					<div class="auth-status">
 						<span>@User.Identity.Name</span>
 
-						@if (User.IsInRole(RoleNames.Organizer))
+						@if (canOrganize)
 						{
 							<span class="role-label">Organizer</span>
 						}

@@ -7,7 +7,7 @@
 - Restore, build and the single xUnit controller test passed on 2026-12-07. The build completed with zero warnings and errors.
 - Kestrel HTTP checks and Edge browser checks passed. See RTM.MD for responses, navigation, keyboard focus and viewport measurements.
 - Started `MSSQLLocalDB` (17.0.1000.7) outside the restricted environment and confirmed `Running`. The restricted query could not access its registry configuration.
-- The rubric requires demonstrations of two independently authenticated requests competing for the last seat and a safe unexpected-error response. Both are pending.
+- This initial checkpoint left the last-seat and safe-error scenarios open. Their local verification is recorded below.
 
 ## Lesson 02 checkpoint
 
@@ -55,3 +55,10 @@
 
 - Branch `lesson-10` starts at `7426eeb`. Prepared the gated hybrid deployment workflow, approval and operations handoff, and demonstration checklist. Local workflow validation and Release checksum checks passed. The idempotent migration script applied twice to a disposable database with four migration entries.
 - Final Release regression passed 111 of 111 cases. Hosted workflow runs, remote publication, Azure resources and live URL verification remain outside this local checkpoint.
+
+## Final remediation
+
+- Branch `final-remediation` starts at `39d8a30`. The original audit is retained in [FINAL-AUDIT.md](FINAL-AUDIT.md).
+- Debug and Release builds reported zero warnings and errors. Both complete LocalDB runs passed 115 of 115. Revoked Organizer permissions were denied on GET and POST with existing and fresh cookies. A committed Event remained unchanged.
+- Revalidated the two local bonus scenarios against the new Release. Two independent HTTPS sessions competed for one seat and SQL retained one Registration. A real SQL connection failure returned a correlated HTTP 500 without the protected fields in the tested log sink.
+- The release bundle and checksum passed local inspection. Publication, deployment, institutional decisions, hosted workflow runs, and videos remain pending. See [FINAL-REMEDIATION.md](FINAL-REMEDIATION.md).

@@ -1,11 +1,14 @@
 @model CampusEvents.ViewModels.AdminEventsViewModel
 @using CampusEvents.Models
 @using CampusEvents.Security
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService Authorization
 @inject TimeProvider Clock
 
 @{
 	ViewData["Title"] = "Administrator Event Oversight";
 	var now = Clock.GetLocalNow().DateTime;
+	var canOrganize = (await Authorization.AuthorizeAsync(User, Context, RoleNames.CurrentOrganizer)).Succeeded;
 }
 
 <h1>Administrator Event Oversight</h1>
@@ -67,7 +70,7 @@ else
 					</dd></div>
 				</dl>
 
-				@if (User.IsInRole(RoleNames.Organizer))
+				@if (canOrganize)
 				{
 					<a asp-controller="Events" asp-action="Registrations" asp-route-id="@eventItem.Id"
 						class="button-secondary">View Registrations</a>
