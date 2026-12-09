@@ -48,7 +48,7 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | FR-EVT-003 | PENDING | Not verified |
 | FR-EVT-004 | VERIFIED (Lesson 05) | SQL Server HTTP tests covered required input, chronology, capacity, and Category existence. |
 | FR-EVT-005 | VERIFIED (Lesson 05) | Organizer management returned only owned Events. The Location label and value rendered at laptop and mobile widths. |
-| FR-EVT-006 | PARTIAL | Owner-only Draft edit verified. Published edit and registration-dependent invariants follow in later lessons. |
+| FR-EVT-006 | VERIFIED (Lesson 06) | HTTP and SQL Server regressions verified owned Draft and Published edits and denied foreign or Cancelled edits. |
 | FR-EVT-007 | PENDING | Not verified |
 | FR-EVT-008 | PENDING | Not verified |
 | FR-EVT-009 | PENDING | Not verified |
@@ -71,7 +71,7 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | FR-SRH-005 | VERIFIED | SQL Server regression matched independently by title and location within the public catalog. |
 | FR-SRH-006 | VERIFIED | SQL Server regression combined search and Category and excluded records outside the selected Category. |
 | FR-SRH-007 | VERIFIED | SQL Server regression returned zero results for a term that matched a Draft only. |
-| FR-SRH-008 | DEFERRED | Cancelled ID 5 returned 404 under the Lesson 02 Published-only contract. |
+| FR-SRH-008 | PARTIAL | Lesson 06 verifies retained direct Details and excluded browse results for a Cancelled event. Registration enforcement follows in Lesson 07. |
 | FR-SRH-009 | VERIFIED | SQL Server and HTTP regressions covered supported sizes, page boundaries, tied dates, and malformed values. |
 | NFR-USA-004 | PENDING | Not verified |
 | UC-001 | PARTIAL | Catalog, Details, search, filters, and pagination verified. Registration availability and cancelled direct links remain pending. |
@@ -214,3 +214,18 @@ flowchart TD
 ```
 
 Role membership establishes organizer access, and the Edit predicate checks ownership independently. Create derives the owner and status from server state. A later refactor could share the editable-field assignment after the form and ownership checks. Regressions should preserve invalid form values, foreign-ID denial, server-assigned ownership and status, and the unchanged rows after rejection.
+
+## Lesson 06 evidence
+
+- All 66 xUnit cases passed on LocalDB. HTTP regressions verified Published and Cancelled states, direct-link visibility, physical Draft deletion, safe confirmation GET, editable Published fields, unchanged refused edits, and role, antiforgery, and owner checks.
+- Three fixed-clock Publish cases verified Draft remains Draft when the start is one second before or equal to the clock, and can become Published when the start is one second later.
+- Edge HTTPS on a disposable database verified publication and cancellation feedback, Cancelled Details with the explicit notice, public catalogue exclusion, and the deletion warning associated with the confirmation button. Manage fit 1280 and 390 CSS pixels. SQL readback found zero rows for the deleted Draft and retained status 2 for the cancelled Event.
+- Public Details returns 404 for Drafts. Manage links to `/Events/DraftDetails/{id}` for owned Draft previews. An authenticated Organizer received 200 for an owned Draft and a generic 404 for a foreign Draft or a missing ID. The denied response omitted the foreign title. The role gate precedes the owner and Draft predicates, and 404 masks resource existence.
+
+| Owned starting status | Publish | Cancel | Delete | Edit |
+|---|---|---|---|---|
+| Draft | Published only before start | Refused | Removed after POST confirmation | Validated editable fields |
+| Published | Refused | Cancelled only before start | Refused | Validated editable fields |
+| Cancelled | Refused | Refused | Refused | Refused |
+
+Every command requires Organizer authorization, a valid token, and an owner-scoped lookup. Lesson 07 adds the Registration-to-Event foreign key and checks that Draft deletion requires zero current rows and that Published capacity cannot fall below the current row count. Registration, capacity edits, and deletion must coordinate on the same Event record while re-reading counts and changing state.

@@ -30,3 +30,8 @@
 
 - Branch `lesson-05` starts at `8344e14`. Organizer-only management, validated create and edit forms, server-assigned ownership and Draft status, and the Location exercise are complete.
 - The 42-case LocalDB suite passed, including the independent equal-time boundary and foreign-owner Write denial. Edge HTTPS and a SQL readback verified create, edit, eligibility, and responsive rendering. See [RTM.MD](RTM.MD).
+
+## Lesson 06 checkpoint
+
+- Branch `lesson-06` starts at `dafc0ff`. Verified guarded publication and cancellation, deletion confirmation, Published editing, direct Cancelled Details, and owner-scoped Draft previews.
+- All 66 SQL Server cases passed. Edge HTTPS and SQL readback verified lifecycle results and responsive management. The separate Organizer-only Draft preview preserves the public Draft 404 and verifies foreign-owner denial. See [RTM.MD](RTM.MD).
