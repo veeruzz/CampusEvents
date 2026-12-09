@@ -32,3 +32,7 @@ Run `dotnet build -c Release` and `dotnet test -c Release --no-build` before pac
 - [Production readiness](docs/Production-Readiness.md)
 - [Operations SOP](docs/Operations-SOP.md)
 - [Recovery and incident response](docs/Recovery-and-Incident-Response.md)
+- [Lesson 10 Azure handoff](docs/Lesson-10-Handoff.md)
+- [Demonstration checklist](docs/Demonstration-Checklist.md)
+
+The gated Azure workflow is prepared locally. A live URL and hosted CI/CD run will be recorded here after an approved deployment and successful smoke check.

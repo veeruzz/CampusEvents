@@ -50,3 +50,8 @@
 
 - Branch `lesson-09` starts at `c756dd1`. Release and the post-restoration build each passed all 111 SQL Server cases. Verified controlled parallel writers, the safe Production 500 and correlation reference, bounded HTTP/security diagnostics, account-rate limits, two major browsers, and LocalDB backup and restore.
 - Local Release ZIP and checksum produced following the successful tests. The restored Home endpoint returned HTTP 200 from the published output. The reusable CI gate is committed as configuration. GitHub-hosted execution, production time approval and cloud deployment remain pending. See [RTM.MD](RTM.MD).
+
+## Lesson 10 local preparation
+
+- Branch `lesson-10` starts at `7426eeb`. Prepared the gated hybrid deployment workflow, approval and operations handoff, and demonstration checklist. Local workflow validation and Release checksum checks passed. The idempotent migration script applied twice to a disposable database with four migration entries.
+- Final Release regression passed 111 of 111 cases. Hosted workflow runs, remote publication, Azure resources and live URL verification remain outside this local checkpoint.

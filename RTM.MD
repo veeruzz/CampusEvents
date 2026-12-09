@@ -38,7 +38,7 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | FR-ACC-007 | VERIFIED (Lesson 04) | Local return opened the participant area and nonlocal return fell back to Events. |
 | FR-ADM-001 | VERIFIED (local) | Tested direct routes with an authenticated non-Administrator. |
 | FR-ADM-002 | VERIFIED (local) | HTTP grant/revoke and fresh sessions changed access while preserving the Event owner. |
-| FR-ADM-003 | PARTIAL | Browser observed all-status oversight, counts, page clamping, a 400 size refusal and redirect state. Complete Administrator page navigation matrix remains to be recorded. |
+| FR-ADM-003 | VERIFIED (local) | Authenticated HTTP verified page sizes, first/middle/last links, malformed and out-of-range requests, HTTP 400, empty state, and retained redirect state. |
 | FR-ADM-004 | VERIFIED (local) | Browser and HTTP verified eligible cross-owner cancellation and persistence. |
 | FR-ADM-005 | VERIFIED (local) | Browser and HTTP tested valid create, trimming and duplicate rejection. |
 | FR-ADM-006 | VERIFIED (local) | HTTP verified unchanged-name Edit and case-insensitive conflict refusal. |
@@ -272,3 +272,10 @@ Direct action tests reach the controller decision, relational tests observe cons
 - The Release run passed 111 of 111 cases with zero skipped, and produced `artifacts/cems-release.zip` with SHA-256 `9F67D3663AA8825B69B1590FF120F45AEC9C7578A420E4D4C3986E79F78F9558`. Archive inspection confirmed `web.config`, the production application assembly, and absence of the intentional fault marker, test assemblies and test results. GitHub-hosted execution is pending.
 - Running the published output locally in Production returned HTTP 200 for Home. The versioned CSS URL also returned 200 with `text/css`, Brotli content encoding, an ETag, and `Cache-Control: no-cache`. This verifies the packaged static asset path and restored Home action.
 - The post-restoration rebuild had zero warnings and errors. Its separate LocalDB regression run passed all 111 tests, with zero failed or skipped. EF reported no model changes pending a migration. CI YAML passed local parsing and inspection of the SQL test gate, package step order, and default failure conditions.
+
+## Lesson 10 local preflight (2026-12-09)
+
+- All 111 Release cases passed again, with zero failed or skipped. The CI/CD workflow files parsed locally. Verified the reusable CI prerequisite, `main` plus explicit enablement gate, protected environment reference, deploy-only OIDC permission, and same-commit ZIP name. The actual ZIP matched its SHA-256 and a modified byte sequence failed that check.
+- The EF CLI generated the idempotent migration SQL. Applying it twice to a separate disposable LocalDB database left four migration history entries each time. SQL Server warned about theoretical maximum clustered composite key lengths on Identity's logins, tokens, and roles tables. The migration and the tested Identity operations succeeded with application-generated identifiers.
+- In an authenticated disposable Administrator HTTP session, 36 Events gave four pages at size 10, two at size 25, and one at size 50. The first, middle, and last pages showed the expected navigation links. Malformed and negative page values selected the first page, excess values selected the last, invalid size returned 400, and an empty database displayed the explicit empty-state message.
+- No hosted CI/CD, Azure provisioning, live smoke check, or production migration was executed. The course time-zone policy, production cost and host authorization remain open. The [handoff](docs/Lesson-10-Handoff.md) and [demonstration checklist](docs/Demonstration-Checklist.md) record the remaining live acceptance evidence.
