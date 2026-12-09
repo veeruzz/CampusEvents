@@ -1,6 +1,7 @@
 using CampusEvents.Data;
 using CampusEvents.Models;
 using CampusEvents.Security;
+using CampusEvents.Services;
 using CampusEvents.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -225,8 +226,11 @@ public class EventsController : Controller
 			.ToList();
 	}
 
-	private async Task ValidateCategoryAsync(EventInputModel model)
+	private async Task ValidateEventInputAsync(EventInputModel model)
 	{
+		ValidateWallTime(nameof(model.StartDateTime), model.StartDateTime);
+		ValidateWallTime(nameof(model.EndDateTime), model.EndDateTime);
+
 		if (!model.CategoryId.HasValue || model.CategoryId.Value <= 0) return;
 		var exists = await _context.Categories
 			.AnyAsync(category => category.Id == model.CategoryId.Value);
@@ -234,6 +238,12 @@ public class EventsController : Controller
 		{
 			ModelState.AddModelError(nameof(model.CategoryId), "Select an existing Category.");
 		}
+	}
+
+	private void ValidateWallTime(string field, DateTime? value)
+	{
+		if (value is DateTime time && !ApplicationTimeProvider.IsUnambiguousWallTime(_timeProvider.LocalTimeZone, time))
+			ModelState.AddModelError(field, "Choose an unambiguous local time outside the clock change.");
 	}
 
 	[HttpGet]
@@ -250,7 +260,7 @@ public class EventsController : Controller
 	[ValidateAntiForgeryToken]
 	public async Task<IActionResult> Create(EventInputModel model)
 	{
-		await ValidateCategoryAsync(model);
+		await ValidateEventInputAsync(model);
 		if (!ModelState.IsValid)
 		{
 			await PopulateCategoryOptionsAsync(model);
@@ -345,7 +355,7 @@ public class EventsController : Controller
 			return RedirectToAction(nameof(Manage));
 		}
 
-		await ValidateCategoryAsync(model);
+		await ValidateEventInputAsync(model);
 
 		if (eventItem.Status == EventStatus.Published && model.Capacity is int proposedCapacity)
 		{
@@ -518,13 +528,10 @@ public class EventsController : Controller
 		return RedirectToAction(nameof(Manage));
 	}
 
-	private Task<Event?> LoadOwnedEventForUpdateAsync(int id, string organizerId)
+	private async Task<Event?> LoadOwnedEventForUpdateAsync(int id, string organizerId)
 	{
-		return _context.Events.FromSqlInterpolated($@"
-				SELECT *
-				FROM [Events] WITH (UPDLOCK, HOLDLOCK)
-				WHERE [Id] = {id}
-				  AND [OrganizerId] = {organizerId}").SingleOrDefaultAsync();
+		var item = await EventWriteLock.LoadAsync(_context, id);
+		return item?.OrganizerId == organizerId ? item : null;
 	}
 
 	[HttpGet]
@@ -543,13 +550,19 @@ public class EventsController : Controller
 			.AsNoTracking()
 			.Where(eventItem => eventItem.Id == id &&
 				(eventItem.OrganizerId == organizer.Id || hasAdministratorAccess))
-			.Select(eventItem => new { eventItem.Id, eventItem.Title, eventItem.Capacity })
+			.Select(eventItem => new { eventItem.Id, eventItem.Title, eventItem.Capacity, eventItem.OrganizerId })
 			.SingleOrDefaultAsync();
 
 		if (eventInfo is null)
 		{
+			SecurityEvents.Record(_logger, _timeProvider, HttpContext,
+				organizer.Id, "RegistrationRosterRead", "Event", id, "NotFoundOrDenied");
 			return EventNotFound();
 		}
+
+		if (eventInfo.OrganizerId != organizer.Id)
+			SecurityEvents.Record(_logger, _timeProvider, HttpContext,
+				organizer.Id, "RegistrationRosterRead", "Event", id, "AllowedCrossOwner");
 
 		var participants = await _context.Registrations
 			.AsNoTracking()

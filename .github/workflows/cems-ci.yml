@@ -1,0 +1,79 @@
+name: CEMS CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-publish:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Start SQL Server LocalDB
+        shell: pwsh
+        run: |
+          $localDb = (Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue).Source
+          if (-not $localDb) {
+            $localDb = Get-ChildItem 'C:\Program Files\Microsoft SQL Server' -Filter SqlLocalDB.exe -Recurse -ErrorAction SilentlyContinue |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $localDb) { throw 'SQL Server LocalDB is required for the CEMS test suite.' }
+          & $localDb info MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) {
+            & $localDb create MSSQLLocalDB
+            if ($LASTEXITCODE -ne 0) { throw 'LocalDB instance creation failed.' }
+          }
+          & $localDb start MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) { throw 'LocalDB instance startup failed.' }
+
+      - name: Restore solution
+        run: dotnet restore ./CampusEvents.slnx
+
+      - name: Build Release
+        run: dotnet build ./CampusEvents.slnx -c Release --no-restore
+
+      - name: Test against SQL Server
+        run: dotnet test ./tests/CampusEvents.Tests/CampusEvents.Tests.csproj -c Release --no-build --no-restore --logger 'trx;LogFileName=CemsCi.trx' --results-directory ./TestResults
+
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cems-test-results-${{ github.run_id }}
+          path: TestResults/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish the tested revision
+        run: dotnet publish ./src/CampusEvents/CampusEvents.csproj -c Release --no-build --no-restore -o ./artifacts/publish
+
+      - name: Package and hash the published files
+        shell: pwsh
+        run: |
+          Compress-Archive -Path ./artifacts/publish/* -DestinationPath ./artifacts/cems-release.zip
+          $digest = (Get-FileHash ./artifacts/cems-release.zip -Algorithm SHA256).Hash
+          Set-Content -Path ./artifacts/cems-release.sha256 -Value $digest -Encoding ascii
+          "Build commit: $env:GITHUB_SHA" >> $env:GITHUB_STEP_SUMMARY
+          "Release ZIP SHA-256: $digest" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the tested ZIP and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: cems-release-${{ github.sha }}
+          path: |
+            artifacts/cems-release.zip
+            artifacts/cems-release.sha256
+          if-no-files-found: error
+          retention-days: 14

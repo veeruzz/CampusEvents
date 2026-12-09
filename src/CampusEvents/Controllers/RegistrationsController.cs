@@ -100,10 +100,8 @@ public class RegistrationsController : Controller
 		if (eventId is null) return NotFound();
 
 		await using var transaction = await _context.Database.BeginTransactionAsync();
-		var eventItem = await _context.Events.FromSqlInterpolated($@"
-			SELECT * FROM [Events] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {eventId.Value}")
-			.AsNoTracking().SingleOrDefaultAsync();
-		var registration = await ownedRegistration.SingleOrDefaultAsync();
+		var eventItem = await EventWriteLock.LoadAsync(_context, eventId.Value);
+		var registration = await ownedRegistration.SingleOrDefaultAsync(item => item.EventId == eventId.Value);
 
 		if (eventItem is null || registration is null)
 		{

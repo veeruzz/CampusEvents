@@ -12,10 +12,15 @@ namespace CampusEvents.Controllers;
 public class AdminUsersController : Controller
 {
 	private readonly UserManager<ApplicationUser> _userManager;
+	private readonly ILogger<AdminUsersController> _logger;
+	private readonly TimeProvider _clock;
 
-	public AdminUsersController(UserManager<ApplicationUser> userManager)
+	public AdminUsersController(UserManager<ApplicationUser> userManager, ILogger<AdminUsersController> logger,
+		TimeProvider clock)
 	{
 		_userManager = userManager;
+		_logger = logger;
+		_clock = clock;
 	}
 
 	[HttpGet]
@@ -49,6 +54,7 @@ public class AdminUsersController : Controller
 
 		if (await _userManager.IsInRoleAsync(user, RoleNames.Organizer))
 		{
+			Record("OrganizerGrant", user.Id, "AlreadyAssigned");
 			TempData["ErrorMessage"] = "This user already has Organizer access.";
 
 			return RedirectToAction(nameof(Index));
@@ -64,6 +70,7 @@ public class AdminUsersController : Controller
 		}
 
 		TempData["StatusMessage"] = $"Organizer access was granted to {user.DisplayName}.";
+		Record("OrganizerGrant", user.Id, "Succeeded");
 
 		return RedirectToAction(nameof(Index));
 	}
@@ -81,6 +88,7 @@ public class AdminUsersController : Controller
 
 		if (!await _userManager.IsInRoleAsync(user, RoleNames.Organizer))
 		{
+			Record("OrganizerRemoval", user.Id, "NotAssigned");
 			TempData["ErrorMessage"] = "This user does not currently have Organizer access.";
 
 			return RedirectToAction(nameof(Index));
@@ -96,7 +104,11 @@ public class AdminUsersController : Controller
 		}
 
 		TempData["StatusMessage"] = $"Organizer access was removed from {user.DisplayName}.";
+		Record("OrganizerRemoval", user.Id, "Succeeded");
 
 		return RedirectToAction(nameof(Index));
 	}
+
+	private void Record(string action, string targetId, string outcome) =>
+		SecurityEvents.Record(_logger, _clock, HttpContext, _userManager.GetUserId(User), action, "User", targetId, outcome);
 }

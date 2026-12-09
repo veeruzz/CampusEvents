@@ -45,3 +45,8 @@
 
 - Branch `lesson-08` starts at `d301331`. Organizer rosters, bounded Administrator Event oversight with SQL-derived counts, Organizer membership management, and Category CRUD and integrity are implemented.
 - All 99 LocalDB cases passed. Edge HTTPS and SQL readback checked administrator counts, owner roster access, category migration and validation, and cancellation preserving ownership and registrations. See [RTM.MD](RTM.MD).
+
+## Lesson 09 checkpoint
+
+- Branch `lesson-09` starts at `c756dd1`. Release and the post-restoration build each passed all 111 SQL Server cases. Verified controlled parallel writers, the safe Production 500 and correlation reference, bounded HTTP/security diagnostics, account-rate limits, two major browsers, and LocalDB backup and restore.
+- Local Release ZIP and checksum produced following the successful tests. The restored Home endpoint returned HTTP 200 from the published output. The reusable CI gate is committed as configuration. GitHub-hosted execution, production time approval and cloud deployment remain pending. See [RTM.MD](RTM.MD).

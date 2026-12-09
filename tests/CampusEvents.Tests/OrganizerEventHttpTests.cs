@@ -8,11 +8,15 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
+using System.Data.Common;
 using Xunit;
 
 namespace CampusEvents.Tests;
@@ -32,12 +36,15 @@ public class OrganizerEventHttpTests
 		return clock;
 	}
 
-	private static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database, FakeTimeProvider clock)
+	private static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database, FakeTimeProvider clock,
+		EventLockGate? gate = null, CaptureLogs? logs = null)
 	{
 		return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
 		{
 			builder.UseEnvironment("Testing");
 			builder.UseSetting("ConnectionStrings:DefaultConnection", database.ConnectionString);
+			if (logs is not null)
+				builder.ConfigureLogging(logging => logging.AddProvider(logs));
 
 			// Resolve the application content root for the integration-test host.
 			string solutionRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
@@ -50,7 +57,11 @@ public class OrganizerEventHttpTests
 			{
 				services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
 				services.RemoveAll<ApplicationDbContext>();
-				services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(database.ConnectionString));
+				services.AddDbContext<ApplicationDbContext>(options =>
+				{
+					options.UseSqlServer(database.ConnectionString);
+					if (gate is not null) options.AddInterceptors(gate);
+				});
 				services.RemoveAll<TimeProvider>();
 				services.AddSingleton<TimeProvider>(clock);
 			});
@@ -1091,7 +1102,8 @@ public class OrganizerEventHttpTests
 	public async Task OrganizerOversight_OwnerForeignAndDualRoleScopesAreEnforced()
 	{
 		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
-		using var host = CreateHost(database, FixedClock());
+		var logs = new CaptureLogs();
+		using var host = CreateHost(database, FixedClock(), logs: logs);
 		var (ownerId, otherId) = await AccountsAsync(host);
 		var categoryId = await CategoryAsync(database);
 		var ownedId = await EventAsync(database, categoryId, ownerId, "Owned Oversight", EventStatus.Published);
@@ -1122,6 +1134,11 @@ public class OrganizerEventHttpTests
 		var deniedHtml = await foreign.Content.ReadAsStringAsync();
 		Assert.DoesNotContain(ParticipantEmail, deniedHtml);
 		Assert.DoesNotContain(OtherEmail, deniedHtml);
+		var denial = Assert.Single(logs.Messages, message => message.Contains("RegistrationRosterRead") &&
+			message.Contains("NotFoundOrDenied"));
+		Assert.Contains(ownerId, denial);
+		Assert.DoesNotContain(ParticipantEmail, denial);
+		Assert.DoesNotContain(OtherEmail, denial);
 
 		using var participant = Browser(host);
 		await SignInAsync(participant, ParticipantEmail);
@@ -1249,8 +1266,9 @@ public class OrganizerEventHttpTests
 	public async Task OrganizerRole_GrantAndRemoveChangeMembershipOnly()
 	{
 		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
-		using var host = CreateHost(database, FixedClock());
-		await AccountsAsync(host);
+		var logs = new CaptureLogs();
+		using var host = CreateHost(database, FixedClock(), logs: logs);
+		var (ownerId, _) = await AccountsAsync(host);
 		await GrantAdministratorAsync(host, OwnerEmail);
 		var categoryId = await CategoryAsync(database);
 
@@ -1269,9 +1287,21 @@ public class OrganizerEventHttpTests
 		using var admin = Browser(host);
 		await SignInAsync(admin, OwnerEmail);
 		var token = await FormTokenAsync(admin, "/AdminUsers");
-		var fields = new Dictionary<string, string> { ["__RequestVerificationToken"] = token };
+		var fields = new Dictionary<string, string> { ["__RequestVerificationToken"] = token, ["ActorId"] = "fixture-client-actor" };
 		var grant = await SendFormAsync(admin, $"/AdminUsers/GrantOrganizer/{participantId}", fields);
 		Assert.Equal("/AdminUsers", Location(grant).AbsolutePath);
+		using var duplicate = await SendFormAsync(admin, $"/AdminUsers/GrantOrganizer/{participantId}", fields);
+		Assert.Equal("/AdminUsers", Location(duplicate).AbsolutePath);
+		var successfulGrant = Assert.Single(logs.Messages, message => message.Contains("OrganizerGrant") && message.Contains("Succeeded"));
+		var rejectedGrant = Assert.Single(logs.Messages, message => message.Contains("OrganizerGrant") && message.Contains("AlreadyAssigned"));
+		foreach (var entry in new[] { successfulGrant, rejectedGrant })
+		{
+			Assert.Contains(ownerId, entry);
+			Assert.Contains(participantId, entry);
+			Assert.DoesNotContain(ParticipantEmail, entry);
+			Assert.DoesNotContain("fixture-client-actor", entry);
+			Assert.DoesNotContain(token, entry);
+		}
 		var ownedId = await EventAsync(database, categoryId, participantId, "Stable Ownership", EventStatus.Draft);
 
 		using var promoted = Browser(host);
@@ -1356,6 +1386,176 @@ public class OrganizerEventHttpTests
 			.Select(category => category.Name).ToListAsync();
 		Assert.Single(saved);
 		Assert.Equal("Design", saved[0]);
+	}
+
+	[Theory]
+	[InlineData("Publish", true)]
+	[InlineData("Publish", false)]
+	[InlineData("Cancel", true)]
+	[InlineData("Cancel", false)]
+	[InlineData("AdminCancel", true)]
+	[InlineData("AdminCancel", false)]
+	[InlineData("RegistrationCancel", true)]
+	[InlineData("RegistrationCancel", false)]
+	[InlineData("Register", true)]
+	[InlineData("Register", false)]
+	public async Task PairedEventWrites_ObserveSqlLockAndCurrentState(string command, bool firstOperationFirst)
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var gate = new EventLockGate();
+		var clock = FixedClock();
+		using var host = CreateHost(database, clock, gate);
+		var (owner, _) = await AccountsAsync(host);
+		await GrantAdministratorAsync(host, OtherEmail);
+		var category = await CategoryAsync(database);
+		var status = command == "Publish" ? EventStatus.Draft : EventStatus.Published;
+		var id = await EventAsync(database, category, owner, "Paired SQL Writes", status);
+		var original = await ReadEventAsync(database, id);
+		int registrationId = 0;
+		if (command == "RegistrationCancel")
+		{
+			await using var seed = database.CreateContext();
+			var participant = await seed.Users.SingleAsync(user => user.Email == ParticipantEmail);
+			var row = new Registration { UserId = participant.Id, EventId = id, CreatedAt = clock.GetLocalNow().DateTime };
+			seed.Add(row);
+			await seed.SaveChangesAsync();
+			registrationId = row.Id;
+		}
+		using var left = Browser(host);
+		using var right = Browser(host);
+		await SignInAsync(left, OwnerEmail);
+		var rightEmail = command switch
+		{
+			"AdminCancel" => OtherEmail,
+			"Register" or "RegistrationCancel" => ParticipantEmail,
+			_ => OwnerEmail
+		};
+		await SignInAsync(right, rightEmail);
+		var leftToken = await FormTokenAsync(left, "/Events/Manage");
+		var leftFields = ValidFields(category, leftToken);
+		leftFields["StartDateTime"] = "2026-04-15T11:30";
+		leftFields["EndDateTime"] = "2026-04-15T13:30";
+		var rightToken = await FormTokenAsync(right, command == "AdminCancel" ? "/Admin/Events" : "/Participant");
+		var rightFields = new Dictionary<string, string> { ["__RequestVerificationToken"] = rightToken };
+		var leftPath = command == "Register" ? $"/Events/Cancel/{id}" : $"/Events/Edit/{id}";
+		var rightPath = command switch
+		{
+			"AdminCancel" => $"/Admin/CancelEvent/{id}?page=2&pageSize=25",
+			"RegistrationCancel" => $"/Registrations/Cancel/{registrationId}",
+			"Register" => $"/Registrations/Register/{id}",
+			_ => $"/Events/{command}/{id}"
+		};
+		Task<HttpResponseMessage> Left() => SendFormAsync(left, leftPath, leftFields);
+		Task<HttpResponseMessage> Right() => SendFormAsync(right, rightPath, rightFields);
+		var first = firstOperationFirst ? Left() : Right();
+		Task<HttpResponseMessage>? second = null;
+		try
+		{
+			var blocker = await gate.Acquired.Task.WaitAsync(TimeSpan.FromSeconds(15));
+			second = firstOperationFirst ? Right() : Left();
+			var waiter = await gate.Waiter.Task.WaitAsync(TimeSpan.FromSeconds(15));
+			await ObserveSqlBlockAsync(database.ConnectionString, blocker, waiter);
+		}
+		finally
+		{
+			gate.Release.TrySetResult();
+		}
+
+		using var firstResponse = await first.WaitAsync(TimeSpan.FromSeconds(15));
+		using var secondResponse = await second!.WaitAsync(TimeSpan.FromSeconds(15));
+		var leftResponse = firstOperationFirst ? firstResponse : secondResponse;
+		var rightResponse = firstOperationFirst ? secondResponse : firstResponse;
+		Assert.Equal("/Events/Manage", Location(leftResponse).AbsolutePath);
+		var destination = Location(rightResponse);
+		var expectedRight = command switch
+		{
+			"AdminCancel" => "/Admin/Events",
+			"RegistrationCancel" => "/Registrations/Mine",
+			"Register" => firstOperationFirst ? "/Events" : $"/Events/Details/{id}",
+			_ => "/Events/Manage"
+		};
+		Assert.Equal(expectedRight, destination.AbsolutePath);
+		if (command == "AdminCancel")
+		{
+			var query = QueryHelpers.ParseQuery(destination.Query);
+			Assert.Equal("2", query["page"].ToString());
+			Assert.Equal("25", query["pageSize"].ToString());
+		}
+
+		await using var verify = database.CreateContext();
+		var current = await verify.Events.SingleAsync(item => item.Id == id);
+		var registrationCount = await verify.Registrations.CountAsync(row => row.EventId == id);
+		var expectedStatus = command switch
+		{
+			"Publish" when firstOperationFirst => EventStatus.Draft,
+			"Register" => EventStatus.Cancelled,
+			"Cancel" or "AdminCancel" when !firstOperationFirst => EventStatus.Cancelled,
+			_ => EventStatus.Published
+		};
+		Assert.Equal(expectedStatus, current.Status);
+		var edited = command is not "Register" && (firstOperationFirst || command is "RegistrationCancel" or "Publish");
+		Assert.Equal(edited ? new DateTime(2026, 4, 15, 11, 30, 0) : original.StartDateTime, current.StartDateTime);
+		Assert.Equal(owner, current.OrganizerId);
+		var expectedCount = command == "RegistrationCancel" && firstOperationFirst ||
+			command == "Register" && !firstOperationFirst ? 1 : 0;
+		Assert.Equal(expectedCount, registrationCount);
+	}
+
+	private static async Task ObserveSqlBlockAsync(string connectionString, int blocker, int waiter)
+	{
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+		await using var connection = new SqlConnection(connectionString);
+		await connection.OpenAsync(timeout.Token);
+		await using var command = connection.CreateCommand();
+		command.CommandText = """
+			SELECT wait_type FROM sys.dm_exec_requests
+			WHERE session_id = @waiter AND blocking_session_id = @blocker
+			""";
+		command.Parameters.AddWithValue("@waiter", waiter);
+		command.Parameters.AddWithValue("@blocker", blocker);
+		while (!timeout.IsCancellationRequested)
+		{
+			if (await command.ExecuteScalarAsync(timeout.Token) is string waitType &&
+				waitType.StartsWith("LCK_M_", StringComparison.Ordinal)) return;
+			await Task.Delay(25, timeout.Token);
+		}
+		throw new TimeoutException("SQL Server did not report the expected Event-row blocking pair.");
+	}
+
+	private sealed class EventLockGate : DbCommandInterceptor
+	{
+		private int _attempts;
+		private int _blocker;
+		public TaskCompletionSource<int> Acquired { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		public TaskCompletionSource<int> Waiter { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+			DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+			CancellationToken cancellationToken = default)
+		{
+			if (IsEventLock(command))
+			{
+				var session = ((SqlConnection)command.Connection!).ServerProcessId;
+				if (Interlocked.Increment(ref _attempts) == 1) _blocker = session;
+				else Waiter.TrySetResult(session);
+			}
+			return ValueTask.FromResult(result);
+		}
+
+		public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command,
+			CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
+		{
+			if (IsEventLock(command) && ((SqlConnection)command.Connection!).ServerProcessId == _blocker)
+			{
+				Acquired.TrySetResult(_blocker);
+				await Release.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+			}
+			return result;
+		}
+
+		private static bool IsEventLock(DbCommand command) =>
+			command.CommandText.Contains("WITH (UPDLOCK, HOLDLOCK)", StringComparison.Ordinal);
 	}
 
 	[Fact]

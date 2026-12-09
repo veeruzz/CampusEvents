@@ -4,24 +4,24 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| AC-008 | PENDING | Not verified |
-| AC-010 | PENDING | Not verified |
-| AC-013 | PENDING | Not verified |
+| AC-008 | PARTIAL | Local application restart and isolated backup/restore preserve data. Approved host restart/redeployment remains pending. |
+| AC-010 | VERIFIED (local) | The local Release suite passed 111 tests covering eligibility, SQL Server contention and authorization. |
+| AC-013 | VERIFIED (local) | README documents .NET 10, SQL Server LocalDB, configuration, migrations and commands. |
 | BR-AUT-001 | PENDING | Not verified |
-| BR-AUT-002 | PENDING | Not verified |
+| BR-AUT-002 | VERIFIED (local) | Independent Organizer ownership and unprivileged-role denial tested. |
 | BR-AUT-003 | PENDING | Not verified |
 | BR-AUT-004 | PENDING | Not verified |
 | BR-CAT-001 | VERIFIED | SQL Server unique index rejected case variants and HTTP forms displayed field errors. |
 | BR-CAT-002 | VERIFIED (Lesson 02 schema) | Applied SQL Server foreign key uses NO_ACTION for category deletion. |
 | BR-EVT-001 | PARTIAL | SQL Server migration enables the chronological date constraint. Form validation remains pending. |
-| BR-EVT-002 | PENDING | Not verified |
+| BR-EVT-002 | VERIFIED (local) | Fixed-clock HTTP tests covered Draft publication before, at and after start. |
 | BR-EVT-003 | PARTIAL | SQL Server rejected capacity zero. Organizer workflows remain pending. |
 | BR-EVT-004 | PARTIAL | Applied SQL Server foreign key links Events to Categories. Organizer workflows remain pending. |
 | BR-EVT-005 | VERIFIED (Lesson 02 catalog) | Fixed-clock relational regression and Edge confirmed Published future-start eligibility. |
-| BR-EVT-006 | PENDING | Not verified |
+| BR-EVT-006 | VERIFIED (local) | HTTP and coordinated-write tests verified cancellation refusal at or after start. |
 | BR-EVT-007 | PENDING | Not verified |
-| BR-EVT-008 | PENDING | Not verified |
-| BR-EVT-009 | PENDING | Not verified |
+| BR-EVT-008 | VERIFIED (local) | A persisted Registration prevented Draft deletion. |
+| BR-EVT-009 | VERIFIED (local) | Published capacity below the current Registration count was rejected in SQL Server-backed HTTP tests. |
 | BR-EVT-010 | PENDING | Not verified |
 | BR-REG-001 | PENDING | Not verified |
 | BR-REG-002 | PENDING | Not verified |
@@ -36,34 +36,34 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | FR-ACC-005 | VERIFIED (Lesson 04) | With a valid antiforgery token, POST logout ended the session. A tokenless POST returned 400 and the existing session continued. |
 | FR-ACC-006 | PARTIAL | Anonymous calls to the participant area redirected to Login. Later lessons add protected organizer and administrator workflows. |
 | FR-ACC-007 | VERIFIED (Lesson 04) | Local return opened the participant area and nonlocal return fell back to Events. |
-| FR-ADM-001 | PENDING | Not verified |
-| FR-ADM-002 | PENDING | Not verified |
-| FR-ADM-003 | PENDING | Not verified |
-| FR-ADM-004 | PENDING | Not verified |
-| FR-ADM-005 | PENDING | Not verified |
-| FR-ADM-006 | PENDING | Not verified |
-| FR-ADM-007 | PENDING | Not verified |
+| FR-ADM-001 | VERIFIED (local) | Tested direct routes with an authenticated non-Administrator. |
+| FR-ADM-002 | VERIFIED (local) | HTTP grant/revoke and fresh sessions changed access while preserving the Event owner. |
+| FR-ADM-003 | PARTIAL | Browser observed all-status oversight, counts, page clamping, a 400 size refusal and redirect state. Complete Administrator page navigation matrix remains to be recorded. |
+| FR-ADM-004 | VERIFIED (local) | Browser and HTTP verified eligible cross-owner cancellation and persistence. |
+| FR-ADM-005 | VERIFIED (local) | Browser and HTTP tested valid create, trimming and duplicate rejection. |
+| FR-ADM-006 | VERIFIED (local) | HTTP verified unchanged-name Edit and case-insensitive conflict refusal. |
+| FR-ADM-007 | VERIFIED (local) | Browser deleted an unused Category and HTTP tests preserved a referenced Category and its Event. |
 | FR-EVT-001 | VERIFIED (Lesson 05) | HTTPS browser and SQL Server HTTP regressions verified creation with the authenticated organizer ID. |
 | FR-EVT-002 | VERIFIED (Lesson 05) | Creation persisted Draft status even when the request included a different status. |
-| FR-EVT-003 | PENDING | Not verified |
+| FR-EVT-003 | VERIFIED (local) | HTTPS create/edit and SQL-backed HTTP tests exercised all required form fields. |
 | FR-EVT-004 | VERIFIED (Lesson 05) | SQL Server HTTP tests covered required input, chronology, capacity, and Category existence. |
 | FR-EVT-005 | VERIFIED (Lesson 05) | Organizer management returned only owned Events. The Location label and value rendered at laptop and mobile widths. |
 | FR-EVT-006 | VERIFIED (Lesson 06) | HTTP and SQL Server regressions verified owned Draft and Published edits and denied foreign or Cancelled edits. |
-| FR-EVT-007 | PENDING | Not verified |
-| FR-EVT-008 | PENDING | Not verified |
-| FR-EVT-009 | PENDING | Not verified |
-| FR-EVT-010 | PENDING | Not verified |
-| FR-EVT-011 | PENDING | Not verified |
-| FR-REG-001 | PENDING | Not verified |
-| FR-REG-002 | PENDING | Not verified |
-| FR-REG-003 | PENDING | Not verified |
-| FR-REG-004 | PENDING | Not verified |
-| FR-REG-005 | PENDING | Not verified |
-| FR-REG-006 | PENDING | Not verified |
-| FR-REG-007 | PENDING | Not verified |
-| FR-REG-008 | PENDING | Not verified |
-| FR-REG-009 | PENDING | Not verified |
-| FR-REG-010 | PENDING | Not verified |
+| FR-EVT-007 | VERIFIED (local) | Organizer Published transition verified in browser and SQL Server HTTP tests. |
+| FR-EVT-008 | VERIFIED (local) | Browser and HTTP confirmed future Publish makes the Event publicly discoverable. |
+| FR-EVT-009 | VERIFIED (local) | Organizer Cancel verified by browser and refused for ineligible time/status. |
+| FR-EVT-010 | VERIFIED (local) | Cancelled Event retained its row and rendered the direct Details notice. |
+| FR-EVT-011 | VERIFIED (local) | Safe confirmation GET, delete POST and current Registration guard verified. |
+| FR-REG-001 | VERIFIED (local) | Authenticated eligible Registration persisted in LocalDB. |
+| FR-REG-002 | VERIFIED (local) | Details showed confirmation after the SQL commit. |
+| FR-REG-003 | VERIFIED (local) | Service regression and SQL unique pair index covered duplicate prevention. |
+| FR-REG-004 | VERIFIED (local) | Two independently authenticated requests produced one success, one full refusal and one row. |
+| FR-REG-005 | VERIFIED (local) | SQL Server regressions denied Draft, Cancelled and exact-start enrollment. |
+| FR-REG-006 | VERIFIED (local) | Authenticated Mine listed current owned Registration rows and cancellation ownership was enforced. |
+| FR-REG-007 | VERIFIED (local) | Owner cancellation removed the row before start, and exact-start and foreign attempts were refused. |
+| FR-REG-008 | VERIFIED (local) | Browser Details changed remaining capacity from zero to one after cancellation. |
+| FR-REG-009 | VERIFIED (local) | Owned read and authorized dual-role exception verified, with generic foreign denial for an ordinary Organizer. |
+| FR-REG-010 | VERIFIED (local) | The dual-role HTTP exercise observed two rows and remaining capacity 28 of 30. |
 | FR-SRH-001 | VERIFIED | SQL Server catalog regression and Edge confirmed Published future-start eligibility. |
 | FR-SRH-002 | VERIFIED | SQL Server regression confirmed chronological ordering and the ID tie-breaker. Edge confirmed the seed chronology. |
 | FR-SRH-003 | VERIFIED (Lesson 02 public Details) | SQL Server test loaded Category and Organizer. Edge returned 200 for Published IDs 1–3 and 6, and 404 for Draft ID 4 and missing ID 999999. |
@@ -261,3 +261,14 @@ flowchart LR
 ```
 
 Direct action tests reach the controller decision, relational tests observe constraints and persisted rows, HTTP tests add role, token, and routing behavior, and browser checks add rendered labels, feedback, and layout.
+
+## Lesson 09 evidence (2026-12-09)
+
+- The inherited Release baseline passed all 99 LocalDB cases. The focused locking run observed SQL Server blocking for both orders of five operation pairs, with fresh SQL readback checking status, start, owner and Registration count. The first focused Production test needed the time zone supplied as a host setting before startup. The corrected focused run passed, including HTTP 429, independent remote address partitions, recovery, role action audit and roster denial.
+- In a disposable local Production run at `https://localhost:5082/`, a temporary exception in Home returned HTTP 500, a generic recovery page, and reference `0HNQLLOB98I5P:00000001`. The same reference appeared in the bounded diagnostic log alongside the exception type. The HTTP log recorded status 500. The response and captured logs omitted the fault's private marker, stack trace and connection information. The controller was restored byte for byte and the disposable database was removed.
+- Automated Production diagnostics confirmed method, path, status and duration for 200, 429 and 500. The captured data excluded the tested password, cookie, query marker, antiforgery values, exception message and connection string. A rejected create persisted no user, and the normal form resumed after the test budget replenished.
+- The local single-client Production rehearsal used 500 fictional Events and 2,000 Registration rows. Five HTTPS catalog requests with Workshop search and size 25 took 11.8–44.6 ms. Five Details requests took 8.7–9.8 ms. Edge 158.0.4370.61 and Chrome 158.0.8127.108 both rendered the catalog, and CSS responded 200. These timings describe localhost. The instructor-approved deployment environment remains to be measured.
+- SQL Server COPY_ONLY backup and checksum-verified restore to a separate disposable database preserved 500 Events, 2,000 Registrations, five users, one Category and four migration history rows. The test databases and backup were cleaned up.
+- The Release run passed 111 of 111 cases with zero skipped, and produced `artifacts/cems-release.zip` with SHA-256 `9F67D3663AA8825B69B1590FF120F45AEC9C7578A420E4D4C3986E79F78F9558`. Archive inspection confirmed `web.config`, the production application assembly, and absence of the intentional fault marker, test assemblies and test results. GitHub-hosted execution is pending.
+- Running the published output locally in Production returned HTTP 200 for Home. The versioned CSS URL also returned 200 with `text/css`, Brotli content encoding, an ETag, and `Cache-Control: no-cache`. This verifies the packaged static asset path and restored Home action.
+- The post-restoration rebuild had zero warnings and errors. Its separate LocalDB regression run passed all 111 tests, with zero failed or skipped. EF reported no model changes pending a migration. CI YAML passed local parsing and inspection of the SQL test gate, package step order, and default failure conditions.
