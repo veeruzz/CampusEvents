@@ -70,9 +70,9 @@ Codex y Claude comparten este único checkout. Este tablero es la referencia com
 | Campo | Valor |
 |---|---|
 | Turno de escritura | **LIBRE** |
-| Tarea | Ninguna |
-| Base | `final-remediation` @ `ce1ecd9` |
-| Actualizado | 2026-12-09, integración de Claude Code |
+| Tarea | Ninguna. Auditoría de Claude terminada: C01–C19 en `CLAUDE-INDEPENDENT-AUDIT.md`. Siguiente paso: el propietario autoriza a Codex la segunda remediación, compilando fuera de OneDrive. Sin commit, pendientes de autorización: `CLAUDE-INDEPENDENT-AUDIT.md` (nuevo) y `PROGRESS.md` |
+| Base | `final-remediation` @ `e5ff175` (funcional `ce1ecd9`) |
+| Actualizado | 2026-12-09, fin de la auditoría de Claude |
 
 **Roles.** Codex implementa y corrige. Claude audita sin modificar código, pruebas, workflows ni Release. El propietario decide los cambios de rol, las autorizaciones y las discrepancias.
 
