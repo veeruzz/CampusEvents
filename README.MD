@@ -36,3 +36,7 @@ Run `dotnet build -c Release` and `dotnet test -c Release --no-build` before pac
 - [Demonstration checklist](docs/Demonstration-Checklist.md)
 
 The gated Azure workflow is prepared locally. A live URL and hosted CI/CD run will be recorded here after an approved deployment and successful smoke check.
+
+The local remediation branch is `final-remediation-02`. The workflows use `main` as the integration branch and restrict deployment to `main`. Promotion requires owner approval and review of the changes before integrating into `main`.
+
+The local Release from `0dfffcb018df16233a5137fff0d61eac8dd04f07` passed all 137 SQL Server tests. The ZIP and its SHA-256 are in `artifacts/second-remediation`. See [SECOND-REMEDIATION.md](SECOND-REMEDIATION.md) for the artifact digest, HTTPS evidence, visual checks and pending hosted verification.

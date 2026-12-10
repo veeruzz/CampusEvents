@@ -70,9 +70,9 @@ Codex y Claude comparten este único checkout. Este tablero es la referencia com
 | Campo | Valor |
 |---|---|
 | Turno de escritura | **LIBRE** |
-| Tarea | Ninguna. Auditoría de Claude terminada: C01–C19 en `CLAUDE-INDEPENDENT-AUDIT.md`. Siguiente paso: el propietario autoriza a Codex la segunda remediación, compilando fuera de OneDrive. Sin commit, pendientes de autorización: `CLAUDE-INDEPENDENT-AUDIT.md` (nuevo) y `PROGRESS.md` |
-| Base | `final-remediation` @ `e5ff175` (funcional `ce1ecd9`) |
-| Actualizado | 2026-12-09, fin de la auditoría de Claude |
+| Tarea | Reverificación independiente de la segunda remediación C01–C19 |
+| Base | final-remediation-02, Release funcional en 0dfffcb |
+| Actualizado | Debug y Release 137/137, ambas bonificaciones locales y evidencia visual pública conservadas |
 
 **Roles.** Codex implementa y corrige. Claude audita sin modificar código, pruebas, workflows ni Release. El propietario decide los cambios de rol, las autorizaciones y las discrepancias.
 
@@ -86,3 +86,6 @@ Codex y Claude comparten este único checkout. Este tablero es la referencia com
 Un turno que parezca abandonado solo lo libera el propietario. Los procesos abiertos de un agente no equivalen a tener el turno.
 
 **Flujo de hallazgos.** `FINAL-AUDIT.md` y `FINAL-REMEDIATION.md` se conservan intactos como evidencia histórica de Codex. Claude registra sus hallazgos exclusivamente en `CLAUDE-INDEPENDENT-AUDIT.md`, con IDs `C01`, `C02`…. Codex no edita ese archivo: anota aquí la disposición de cada ID y actualiza `RTM.MD` con la evidencia. Claude reverifica y Codex no cierra sus propias correcciones. Antes de abrir o corregir algo, buscar su ID para no duplicarlo.
+
+- La matriz C01–C19, las diferencias entre clasificación inicial y reclasificación, las evidencias de Release y los riesgos pendientes figuran en [SECOND-REMEDIATION.md](SECOND-REMEDIATION.md).
+- Las validaciones alojadas de GitHub, Azure y los recorridos completos de accesibilidad quedan pendientes. Claude puede tomar el turno para reverificar el checkpoint local.

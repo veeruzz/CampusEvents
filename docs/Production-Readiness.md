@@ -44,3 +44,21 @@ Organizer endpoints consult current SQL Server membership when authorizing each 
 The local package uses .NET 10, ASP.NET Core MVC and Razor, Identity with EF Core 10.0.15, and SQL Server. The dependency audit of both projects reported zero advisories from the configured NuGet sources on December 9, 2026. Recheck advisory feeds, effective runtime versions, workflow references, and artifact digest at release. The [Windows runner inventory](https://github.com/actions/runner-images/blob/main/images/windows/Windows2025-Readme.md) lists the SQL LocalDB runtime component.
 
 Production time policy, SQL principal grants, proxy/TLS, key custody, retention, recovery objectives, and cloud authorization are pending with the responsible owners above. See the [SOP](Operations-SOP.md), [recovery runbook](Recovery-and-Incident-Response.md), and [traceability evidence](../RTM.MD).
+## Initial administrative access
+
+Apply all reviewed migrations with the separately authorized migration principal. If necessary, prepare the intended account through Identity registration during an operator-controlled setup window. The operator must verify the account ownership and exact Identity user ID before granting access. Run the following from the published application directory with protected runtime SQL configuration and the approved application time zone available to the process.
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Production'
+$env:Bootstrap__AdministratorUserId = Read-Host 'Verified Identity user ID'
+try {
+    dotnet CampusEvents.dll --bootstrap-administrator
+    if ($LASTEXITCODE -ne 0) { throw 'Administrative initialization failed.' }
+} finally {
+    Remove-Item Env:Bootstrap__AdministratorUserId
+}
+```
+
+The command creates the Administrator and Organizer roles as needed and establishes the first Administrator membership. It exits after provisioning. Run it again with the same verified ID to check idempotence. Once another identity holds administrative membership, subsequent nominees require the normal administrative workflow. Sign in again, open user administration, grant Organizer to a fictional account, and confirm the membership with a separate sign-in.
+
+When applying reviewed migration scripts with SQL Server's classic `sqlcmd`, enable quoted identifiers and stop on error (`sqlcmd -I -b -S <server> -d <database> -i <reviewed-script>`). Use the operator's approved authentication mechanism.

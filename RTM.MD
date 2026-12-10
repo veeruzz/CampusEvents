@@ -1,6 +1,8 @@
-# Requirements traceability matrix — working draft
+# Requirements traceability matrix
 
 SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor before claiming full conformance.
+
+The second-remediation evidence includes 137 passing cases in each configuration, the released ZIP's revision and checksum, isolated RCSI contention over HTTPS, safe HTTP 500 correlation and a five-page Edge comparison. Hosted, full accessibility and operational claims remain subject to the per-row limitations below. See [SECOND-REMEDIATION.md](SECOND-REMEDIATION.md).
 
 | Requirement | Status | Evidence |
 |---|---|---|
@@ -12,14 +14,14 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | AC-006 | Parcial | Invariantes, Organizer y Admin constatados localmente. A04, CR-005 y alcance de pruebas pendientes. |
 | AC-007 | Parcial | Invariantes, Organizer y Admin constatados localmente. A04, CR-005 y alcance de pruebas pendientes. |
 | AC-008 | PARTIAL | Local application restart and isolated backup/restore preserve data. Approved host restart/redeployment remains pending. |
-| AC-009 | Local | Negativas, 500 genérico y 111 pruebas. A02 limita la seguridad del diagnóstico. |
-| AC-010 | VERIFIED (local) | Debug and Release each passed 115 tests covering eligibility, SQL Server contention, live role revocation and safe failure. |
+| AC-009 | VERIFIED (local) | Debug and Release covered HTTP 400/404/405, protected POST operations, concurrent writes and correlated generic HTTP 500 responses. |
+| AC-010 | VERIFIED (local) | Debug and Release each passed 137 cases including all 115 historical cases. The second-remediation mutation review attributed all 12 failures across eight groups. |
 | AC-011 | Parcial | Calidad local y ramas de prueba identificadas. Pendientes NFR operativos, accesibilidad y compatibilidad. |
 | AC-012 | PENDING | Requires approved Azure deployment and hosted end-to-end evidence. |
 | AC-013 | VERIFIED (local) | README documents .NET 10, SQL Server LocalDB, configuration, migrations and commands. |
 | BR-AUT-001 | Local | Atributos, challenge, AccessDenied y antiforgery. Pruebas HTTP de los tres roles autenticados. |
 | BR-AUT-002 | PARTIAL | Live membership, owner checks and separately scoped dual-role roster behavior verified locally. Exhaustive dual-role mutation coverage remains pending. |
-| BR-AUT-003 | Local | Atributos, challenge, AccessDenied y antiforgery. Pruebas HTTP de los tres roles autenticados. |
+| BR-AUT-003 | VERIFIED (local) | Policy queries current Administrator membership. After SQL revocation the former administrator's existing cookie was denied on GET and POST. |
 | BR-AUT-004 | Local | Atributos, challenge, AccessDenied y antiforgery. Pruebas HTTP de los tres roles autenticados. |
 | BR-CAT-001 | VERIFIED | SQL Server unique index rejected case variants and HTTP forms displayed field errors. |
 | BR-CAT-002 | VERIFIED (Lesson 02 schema) | Applied SQL Server foreign key uses NO_ACTION for category deletion. |
@@ -39,15 +41,15 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | BR-REG-004 | Local | Autenticación, par único, cupo bajo bloqueo, elegibilidad, cancelación propia y recálculo. |
 | BR-REG-005 | Local | Autenticación, par único, cupo bajo bloqueo, elegibilidad, cancelación propia y recálculo. |
 | BR-REG-006 | Local | Autenticación, par único, cupo bajo bloqueo, elegibilidad, cancelación propia y recálculo. |
-| FR-ACC-001 | VERIFIED (Lesson 04) | HTTPS browser registration created a fictional account and displayed confirmation. |
+| FR-ACC-001 | VERIFIED (local) | Prior HTTPS registration plus regression coverage for a submitted email over the documented 256-character boundary and no persisted account. |
 | FR-ACC-002 | VERIFIED (Lesson 04) | HTTP regressions rejected missing display name, mismatched confirmation, weak password and duplicate email without an extra row. |
 | FR-ACC-003 | VERIFIED (Lesson 04) | Identity cookie admitted the signed-in account to the protected participant page. |
 | FR-ACC-004 | Local con límites | Alta, unicidad secuencial, login válido y error uniforme, logout, protección y retorno. Faltan A04/A08. |
 | FR-ACC-005 | VERIFIED (Lesson 04) | With a valid antiforgery token, POST logout ended the session. A tokenless POST returned 400 and the existing session continued. |
 | FR-ACC-006 | PARTIAL | Anonymous calls to the participant area redirected to Login. Later lessons add protected organizer and administrator workflows. |
-| FR-ACC-007 | VERIFIED (Lesson 04) | Local return opened the participant area and nonlocal return fell back to Events. |
+| FR-ACC-007 | VERIFIED (local) | Existing GET return and external-URL rejection tests passed. A challenged Registration POST returns through login to Details without repeating the write. |
 | FR-ADM-001 | VERIFIED (local) | Tested direct routes with an authenticated non-Administrator. |
-| FR-ADM-002 | VERIFIED (local) | Existing and fresh sessions are refused on Organizer GET and POST immediately after removal; SQL confirms no membership and unchanged Event. |
+| FR-ADM-002 | VERIFIED (local) | Clean Production fixture, repeated Administrator bootstrap, Organizer grant, concurrent role writes and existing Organizer-cookie revocation verified with SQL readback. |
 | FR-ADM-003 | VERIFIED (local) | Authenticated HTTP verified page sizes, first/middle/last links, malformed and out-of-range requests, HTTP 400, empty state, and retained redirect state. |
 | FR-ADM-004 | VERIFIED (local) | Browser and HTTP verified eligible cross-owner cancellation and persistence. |
 | FR-ADM-005 | VERIFIED (local) | Browser and HTTP tested valid create, trimming and duplicate rejection. |
@@ -108,7 +110,7 @@ SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor b
 | UC-004 | Local | Inscripción, confirmación/cupo, Mine y cancelación propia. Demostración remota pendiente. |
 | UC-005 | Local con límites | Gestión propia, roster, conteos y excepción dual. A04 y evidencia remota pendientes. |
 | UC-006 | Local con límites | Gestión propia, roster, conteos y excepción dual. A04 y evidencia remota pendientes. |
-| UC-007 | Local con límites | Categorías, roles, lista transversal y cancelación. CR-005, A04 y demo remota pendientes. |
+| UC-007 | VERIFIED (local) | Fresh migrations and two idempotent Production bootstraps, role grant through real HTTP and SQL readback. Hosted demonstration remains pending. |
 | UC-008 | Local con límites | Categorías, roles, lista transversal y cancelación. CR-005, A04 y demo remota pendientes. |
 
 ## Lesson 01 evidence (2026-12-07)
