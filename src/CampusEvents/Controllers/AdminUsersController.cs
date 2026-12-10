@@ -5,10 +5,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 
 namespace CampusEvents.Controllers;
 
-[Authorize(Roles = RoleNames.Administrator)]
+[Authorize(Policy = RoleNames.CurrentAdministrator)]
 public class AdminUsersController : Controller
 {
 	private readonly UserManager<ApplicationUser> _userManager;
@@ -60,7 +61,18 @@ public class AdminUsersController : Controller
 			return RedirectToAction(nameof(Index));
 		}
 
-		var result = await _userManager.AddToRoleAsync(user, RoleNames.Organizer);
+		IdentityResult result;
+		try
+		{
+			result = await _userManager.AddToRoleAsync(user, RoleNames.Organizer);
+		}
+		catch (DbUpdateException error) when (error.InnerException is SqlException { Number: 2601 or 2627 } sql &&
+			sql.Message.Contains("PK_AspNetUserRoles", StringComparison.OrdinalIgnoreCase))
+		{
+			Record("OrganizerGrant", user.Id, "AlreadyAssigned");
+			TempData["ErrorMessage"] = "This user already has Organizer access.";
+			return RedirectToAction(nameof(Index));
+		}
 
 		if (!result.Succeeded)
 		{

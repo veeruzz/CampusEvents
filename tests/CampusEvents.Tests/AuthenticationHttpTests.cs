@@ -281,6 +281,44 @@ public class AuthenticationHttpTests
 	}
 
 	[Fact]
+	public async Task LoginCookieIsSecureAndHttpOnly()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		using var browser = CreateBrowserClient(host);
+		using var registered = await RegisterThroughFormAsync(browser, ParticipantEmail);
+		Assert.Equal(HttpStatusCode.Redirect, registered.StatusCode);
+		using var login = await LoginAttemptAsync(browser, ParticipantEmail, ParticipantPassword);
+		Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+		var ticket = Assert.Single(login.Headers.GetValues("Set-Cookie"),
+			value => value.StartsWith(".AspNetCore.Identity.Application=", StringComparison.Ordinal));
+		Assert.Contains("; secure", ticket, StringComparison.OrdinalIgnoreCase);
+		Assert.Contains("; httponly", ticket, StringComparison.OrdinalIgnoreCase);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task AccountFormRejectsLongEmailAndPasswordWithoutDigit(bool longEmail)
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		using var browser = CreateBrowserClient(host);
+		var token = await AntiforgeryTokenAsync(browser, "/Account/Register");
+		var password = longEmail ? ParticipantPassword : "LettersOnlyExample";
+		using var response = await browser.PostAsync("/Account/Register", new FormUrlEncodedContent(new Dictionary<string, string>
+		{
+			["Email"] = longEmail ? new string('x', 260) + "@example.test" : ParticipantEmail,
+			["DisplayName"] = "Student", ["Password"] = password, ["ConfirmPassword"] = password,
+			["__RequestVerificationToken"] = token
+		}));
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Contains(longEmail ? "256" : "digit", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+		await using var verify = database.CreateContext();
+		Assert.Empty(await verify.Users.ToListAsync());
+	}
+
+	[Fact]
 	public async Task UnknownEmail_AndWrongPassword_ShowSameGenericLoginError()
 	{
 		await using var database = await IsolatedSqlServerDatabase.CreateAsync();

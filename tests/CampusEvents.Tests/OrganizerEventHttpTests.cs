@@ -21,7 +21,7 @@ using Xunit;
 
 namespace CampusEvents.Tests;
 
-public class OrganizerEventHttpTests
+public partial class OrganizerEventHttpTests
 {
 	private const string OwnerEmail = "owner@example.test";
 	private const string OtherEmail = "other@example.test";
@@ -37,7 +37,7 @@ public class OrganizerEventHttpTests
 	}
 
 	private static WebApplicationFactory<Program> CreateHost(IsolatedSqlServerDatabase database, FakeTimeProvider clock,
-		EventLockGate? gate = null, CaptureLogs? logs = null)
+		DbCommandInterceptor? gate = null, CaptureLogs? logs = null)
 	{
 		return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
 		{

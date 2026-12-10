@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
 
-var builder = WebApplication.CreateBuilder(args);
+var bootstrap = args.Contains("--bootstrap-administrator", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(argument => argument != "--bootstrap-administrator").ToArray());
 
 builder.Services.AddControllersWithViews();
 var zoneId = builder.Configuration["ApplicationTime:Zone"];
@@ -34,22 +35,13 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 })
 .AddEntityFrameworkStores<ApplicationDbContext>();
 
-builder.Services.AddAuthorizationBuilder().AddPolicy(RoleNames.CurrentOrganizer, policy =>
-{
-	policy.RequireAuthenticatedUser();
-	policy.RequireAssertion(async authorization =>
-	{
-		if (authorization.Resource is not HttpContext request) return false;
-		var users = request.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
-		var userId = users.GetUserId(authorization.User);
-		if (userId is null) return false;
-		var organizerRole = users.NormalizeName(RoleNames.Organizer);
-		var database = request.RequestServices.GetRequiredService<ApplicationDbContext>();
-		return await database.UserRoles.AnyAsync(membership => membership.UserId == userId &&
-			database.Roles.Any(role => role.Id == membership.RoleId &&
-				role.NormalizedName == organizerRole), request.RequestAborted);
-	});
-});
+builder.Services.AddAuthorizationBuilder()
+	.AddPolicy(RoleNames.CurrentOrganizer, policy => policy.RequireAuthenticatedUser()
+		.RequireAssertion(context => context.Resource is HttpContext request
+			? CurrentMembership.HasRoleAsync(request, context.User, RoleNames.Organizer) : Task.FromResult(false)))
+	.AddPolicy(RoleNames.CurrentAdministrator, policy => policy.RequireAuthenticatedUser()
+		.RequireAssertion(context => context.Resource is HttpContext request
+			? CurrentMembership.HasRoleAsync(request, context.User, RoleNames.Administrator) : Task.FromResult(false)));
 
 builder.Services.ConfigureApplicationCookie(options =>
 {
@@ -61,6 +53,20 @@ builder.Services.ConfigureApplicationCookie(options =>
 		? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 	options.ExpireTimeSpan = TimeSpan.FromHours(8);
 	options.SlidingExpiration = false;
+	options.Events.OnRedirectToLogin = context =>
+	{
+		if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+		{
+			var route = context.Request.RouteValues;
+			var destination = route["controller"] as string == "Registrations" &&
+				route["action"] as string == "Register" && int.TryParse(route["id"]?.ToString(), out var id)
+				? $"{context.Request.PathBase}/Events/Details/{id}" : $"{context.Request.PathBase}/Events";
+			context.Response.Redirect(Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(
+				$"{context.Request.PathBase}{options.LoginPath}", options.ReturnUrlParameter, destination));
+		}
+		else context.Response.Redirect(context.RedirectUri);
+		return Task.CompletedTask;
+	};
 });
 
 builder.Services.AddScoped<RegistrationService>();
@@ -104,6 +110,27 @@ builder.Services.AddHttpLogging(options =>
 
 var app = builder.Build();
 
+if (bootstrap)
+{
+	if (!app.Environment.IsProduction()) throw new InvalidOperationException("Bootstrap requires Production.");
+	var userId = builder.Configuration["Bootstrap:AdministratorUserId"];
+	if (string.IsNullOrWhiteSpace(userId)) throw new InvalidOperationException("Set Bootstrap__AdministratorUserId.");
+	await using (var scope = app.Services.CreateAsyncScope())
+		await ProductionBootstrap.RunAsync(scope.ServiceProvider, userId);
+	Console.WriteLine("Production Identity bootstrap completed.");
+	await app.DisposeAsync();
+	return;
+}
+
+app.Use(async (context, next) =>
+{
+	context.Response.Headers["Content-Security-Policy"] =
+		"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'";
+	context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+	context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+	await next();
+});
+
 app.UseHttpLogging();
 if (!app.Environment.IsDevelopment())
 {
@@ -112,6 +139,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStatusCodePagesWithReExecute("/Home/Status/{0}");
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -119,6 +147,8 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
+app.MapFallback("/Registrations/Register/{id?}", RejectUnsupportedCommandMethod);
+app.MapFallback("/Events/Publish/{id?}", RejectUnsupportedCommandMethod);
 
 if (app.Environment.IsDevelopment())
 {
@@ -130,6 +160,15 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+
+// Conventional MVC routing can leave a verb mismatch unmatched. These fallbacks
+// run after the protected POST endpoints and give their command URLs an Allow header.
+static Task RejectUnsupportedCommandMethod(HttpContext context)
+{
+	context.Response.Headers.Allow = HttpMethods.Post;
+	context.Response.StatusCode = StatusCodes.Status405MethodNotAllowed;
+	return Task.CompletedTask;
+}
 
 // Allows the existing integration-test project to host the real application.
 public partial class Program { }

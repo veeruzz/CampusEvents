@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampusEvents.Controllers;
 
-[Authorize(Roles = RoleNames.Administrator)]
+[Authorize(Policy = RoleNames.CurrentAdministrator)]
 public class AdminCategoriesController : Controller
 {
 	private readonly ApplicationDbContext _context;
@@ -186,6 +186,11 @@ public class AdminCategoriesController : Controller
 		try
 		{
 			await _context.SaveChangesAsync();
+		}
+		catch (DbUpdateConcurrencyException)
+		{
+			TempData["StatusMessage"] = "This Category has already been removed.";
+			return RedirectToAction(nameof(Index));
 		}
 		catch (DbUpdateException exception) when (IsEventCategoryReferenceViolation(exception))
 		{

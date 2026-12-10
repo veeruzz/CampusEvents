@@ -1,0 +1,15 @@
+@model CampusEvents.ViewModels.EventCancellationViewModel
+@{
+	ViewData["Title"] = "Confirm event cancellation";
+	var controller = Model.IsAdministrator ? "Admin" : "Events";
+}
+<h1>Cancel @Model.Title?</h1>
+<p id="cancel-impact">The event will stop accepting registrations. This change cannot be undone.</p>
+<div class="form-actions">
+	<form method="post" asp-controller="@controller" asp-action="@(Model.IsAdministrator ? "CancelEvent" : "Cancel")"
+		  asp-route-id="@Model.Id" asp-route-page="@Model.Page" asp-route-pageSize="@Model.PageSize">
+		<button type="submit" class="button-danger" aria-describedby="cancel-impact">Confirm cancellation</button>
+	</form>
+	<a asp-controller="@controller" asp-action="@(Model.IsAdministrator ? "Events" : "Manage")"
+	   asp-route-page="@Model.Page" asp-route-pageSize="@Model.PageSize">Keep event</a>
+</div>

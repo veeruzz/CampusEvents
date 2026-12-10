@@ -2,6 +2,8 @@
 @using Microsoft.AspNetCore.Authorization
 @inject IAuthorizationService Authorization
 @{
+	var canAdmin = Model is not ErrorViewModel && User.Identity?.IsAuthenticated == true &&
+		(await Authorization.AuthorizeAsync(User, Context, RoleNames.CurrentAdministrator)).Succeeded;
 	var canOrganize = Model is not ErrorViewModel && User.Identity?.IsAuthenticated == true &&
 		(await Authorization.AuthorizeAsync(User, Context, RoleNames.CurrentOrganizer)).Succeeded;
 }
@@ -15,6 +17,7 @@
 	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
+	<a class="skip-link" href="#main-content">Skip to main content</a>
 	<header class="site-header">
 		<div class="site-shell site-header-inner">
 			<a class="site-brand"
@@ -51,7 +54,7 @@
 								My Registrations
 							</a>
 						</li>
-						@if (User.IsInRole(RoleNames.Administrator))
+						@if (canAdmin)
 						{
 							<li>
 								<a class="site-nav-link" asp-controller="Admin" asp-action="Index">
@@ -95,7 +98,7 @@
 							<span class="role-label">Organizer</span>
 						}
 
-						@if (User.IsInRole(RoleNames.Administrator))
+						@if (canAdmin)
 						{
 							<span class="role-label">Administrator</span>
 						}
@@ -116,7 +119,7 @@
 		</div>
 	</header>
 
-	<main class="site-shell page-content">
+	<main id="main-content" tabindex="-1" class="site-shell page-content">
 		@if (TempData["AccountNotice"] is string accountNotice)
 		{
 			<p class="account-notice" role="status">@accountNotice</p>

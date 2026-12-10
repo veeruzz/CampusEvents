@@ -32,7 +32,7 @@ public sealed class IsolatedSqlServerDatabase : IAsyncDisposable
 		return new ApplicationDbContext(options);
 	}
 
-	public static async Task<IsolatedSqlServerDatabase> CreateAsync()
+	public static async Task<IsolatedSqlServerDatabase> CreateAsync(bool readCommittedSnapshot = false)
 	{
 		string raw = Environment.GetEnvironmentVariable("CEMS_TEST_SQLSERVER") ?? DefaultMasterConnection;
 		var master = new SqlConnectionStringBuilder(raw);
@@ -58,6 +58,19 @@ public sealed class IsolatedSqlServerDatabase : IAsyncDisposable
 			database._migrationAttempted = true;
 			await using var context = database.CreateContext();
 			await context.Database.MigrateAsync();
+			if (readCommittedSnapshot)
+			{
+				await using var connection = new SqlConnection(database._masterConnection);
+				await connection.OpenAsync();
+				await using var command = new SqlCommand(
+					$"ALTER DATABASE [{name}] SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE", connection);
+				await command.ExecuteNonQueryAsync();
+				await context.Database.OpenConnectionAsync();
+				await using var state = context.Database.GetDbConnection().CreateCommand();
+				state.CommandText = "SELECT is_read_committed_snapshot_on FROM sys.databases WHERE database_id = DB_ID()";
+				if (await state.ExecuteScalarAsync() is not true)
+					throw new InvalidOperationException("RCSI was not enabled in the isolated database.");
+			}
 			return database;
 		}
 		catch

@@ -11,6 +11,9 @@ namespace CampusEvents.Controllers;
 
 public class AccountController : Controller
 {
+	private static readonly ApplicationUser TimingUser = new();
+	private static readonly Lazy<string> TimingHash = new(() => new PasswordHasher<ApplicationUser>()
+		.HashPassword(TimingUser, Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))));
 	private readonly UserManager<ApplicationUser> _userManager;
 	private readonly SignInManager<ApplicationUser> _signInManager;
 
@@ -92,7 +95,12 @@ public class AccountController : Controller
 			return View(model);
 		}
 
-		var result = await _signInManager.PasswordSignInAsync(model.Email, model.Password, false, false);
+		var user = await _userManager.FindByNameAsync(model.Email);
+		var result = Microsoft.AspNetCore.Identity.SignInResult.Failed;
+		if (user is null)
+			_ = new PasswordHasher<ApplicationUser>().VerifyHashedPassword(TimingUser, TimingHash.Value, model.Password);
+		else
+			result = await _signInManager.PasswordSignInAsync(user, model.Password, false, false);
 
 		if (result.Succeeded)
 		{

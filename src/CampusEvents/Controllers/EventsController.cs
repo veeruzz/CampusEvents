@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging;
 using System.Linq;
 
@@ -227,6 +228,10 @@ public class EventsController : Controller
 			.ToList();
 	}
 
+	private static bool IsMissingCategory(DbUpdateException error) =>
+		error.InnerException is SqlException { Number: 547 } sql &&
+		sql.Message.Contains("FK_Events_Categories_CategoryId", StringComparison.OrdinalIgnoreCase);
+
 	private async Task ValidateEventInputAsync(EventInputModel model)
 	{
 		ValidateWallTime(nameof(model.StartDateTime), model.StartDateTime);
@@ -285,7 +290,13 @@ public class EventsController : Controller
 			CreatedAt = now
 		};
 		_context.Events.Add(item);
-		await _context.SaveChangesAsync();
+		try { await _context.SaveChangesAsync(); }
+		catch (DbUpdateException error) when (IsMissingCategory(error))
+		{
+			ModelState.AddModelError(nameof(model.CategoryId), "Select a Category that is still available.");
+			await PopulateCategoryOptionsAsync(model);
+			return View(model);
+		}
 		return RedirectToAction(nameof(Manage));
 	}
 
@@ -387,7 +398,14 @@ public class EventsController : Controller
 		eventItem.EndDateTime = model.EndDateTime!.Value;
 		eventItem.Capacity = model.Capacity!.Value;
 
-		await _context.SaveChangesAsync();
+		try { await _context.SaveChangesAsync(); }
+		catch (DbUpdateException error) when (IsMissingCategory(error))
+		{
+			await transaction.RollbackAsync();
+			ModelState.AddModelError(nameof(model.CategoryId), "Select a Category that is still available.");
+			await PopulateCategoryOptionsAsync(model);
+			return View(model);
+		}
 		await transaction.CommitAsync();
 
 		TempData["StatusMessage"] = $"{eventItem.Title} was updated.";
@@ -425,6 +443,18 @@ public class EventsController : Controller
 		await transaction.CommitAsync();
 		TempData["StatusMessage"] = $"{eventItem.Title} was published.";
 		return RedirectToAction(nameof(Manage));
+	}
+
+	[HttpGet]
+	[Authorize(Policy = RoleNames.CurrentOrganizer)]
+	public async Task<IActionResult> ConfirmCancellation(int id)
+	{
+		var userId = _userManager.GetUserId(User);
+		var item = await _context.Events.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id && item.OrganizerId == userId);
+		if (item is null) return EventNotFound();
+		if (item.Status != EventStatus.Published || item.StartDateTime <= _timeProvider.GetLocalNow().DateTime)
+			return RedirectToAction(nameof(Manage));
+		return View("ConfirmEventCancellation", new EventCancellationViewModel(id, item.Title, false));
 	}
 
 	[HttpPost]
@@ -546,7 +576,7 @@ public class EventsController : Controller
 			return Challenge();
 		}
 
-		var hasAdministratorAccess = User.IsInRole(RoleNames.Administrator);
+		var hasAdministratorAccess = await CurrentMembership.HasRoleAsync(HttpContext, User, RoleNames.Administrator);
 		var eventInfo = await _context.Events
 			.AsNoTracking()
 			.Where(eventItem => eventItem.Id == id &&

@@ -11,7 +11,7 @@ using System.Security.Claims;
 
 namespace CampusEvents.Controllers;
 
-[Authorize(Roles = RoleNames.Administrator)]
+[Authorize(Policy = RoleNames.CurrentAdministrator)]
 public class AdminController : Controller
 {
 	private const int DefaultPageSize = 10;
@@ -86,6 +86,16 @@ public class AdminController : Controller
 			TotalPages = totalPages,
 			PageSizeOptions = AllowedPageSizes
 		});
+	}
+
+	[HttpGet]
+	public async Task<IActionResult> ConfirmCancellation(int id, int? page, int? pageSize)
+	{
+		var item = await _context.Events.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id);
+		if (item is null) return NotFound();
+		if (item.Status != EventStatus.Published || item.StartDateTime <= _timeProvider.GetLocalNow().DateTime)
+			return RedirectToAction(nameof(Events), new { page, pageSize });
+		return View("ConfirmEventCancellation", new EventCancellationViewModel(id, item.Title, true, page, pageSize));
 	}
 
 	[HttpPost]

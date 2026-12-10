@@ -1,6 +1,9 @@
 using CampusEvents.Models;
 using CampusEvents.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using System.Data.Common;
+using CampusEvents.Data;
 using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
@@ -100,9 +103,14 @@ public class RegistrationServiceTests
 	}
 
 	[Fact]
-	public async Task CompetingRequests_ForLastSeat_OnlyOnePersists()
+	public Task CompetingRequests_ForLastSeat_OnlyOnePersists() => VerifyLastSeatAsync(false);
+
+	[Fact]
+	public Task CompetingRequests_WithRcsi_ForLastSeat_OnlyOnePersists() => VerifyLastSeatAsync(true);
+
+	private static async Task VerifyLastSeatAsync(bool rcsi)
 	{
-		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync(rcsi);
 		var clock = FixedClock();
 		var (eventId, userA, userB) = await ScenarioAsync(database, EventStatus.Published, 1, clock);
 		var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -123,5 +131,45 @@ public class RegistrationServiceTests
 		var capacity = await verify.Events.Where(e => e.Id == eventId).Select(e => e.Capacity).SingleAsync();
 		Assert.Equal(1, count);
 		Assert.True(count <= capacity);
+	}
+
+	[Fact]
+	public async Task SqlUniqueIndexViolationAtInsertReturnsDuplicate()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var clock = FixedClock();
+		var (eventId, userId, _) = await ScenarioAsync(database, EventStatus.Published, 2, clock);
+		var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(database.ConnectionString)
+			.AddInterceptors(new DuplicateBeforeInsert(userId, eventId)).Options;
+		await using var act = new ApplicationDbContext(options);
+		Assert.Equal(RegistrationAttemptStatus.Duplicate,
+			await new RegistrationService(act, clock).TryRegisterAsync(userId, eventId));
+		await using var verify = database.CreateContext();
+		Assert.Empty(await verify.Registrations.ToListAsync());
+	}
+
+	private sealed class DuplicateBeforeInsert(string userId, int eventId) : DbCommandInterceptor
+	{
+		public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+			DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+			CancellationToken cancellationToken = default)
+		{
+			if (!command.CommandText.Contains("INSERT INTO [Registrations]", StringComparison.Ordinal)) return result;
+			await using var duplicate = command.Connection!.CreateCommand();
+			duplicate.Transaction = command.Transaction;
+			duplicate.CommandText = """
+				INSERT INTO [Registrations] ([UserId], [EventId], [CreatedAt]) VALUES (@user, @event, SYSUTCDATETIME())
+				""";
+			var user = duplicate.CreateParameter();
+			user.ParameterName = "@user";
+			user.Value = userId;
+			duplicate.Parameters.Add(user);
+			var item = duplicate.CreateParameter();
+			item.ParameterName = "@event";
+			item.Value = eventId;
+			duplicate.Parameters.Add(item);
+			await duplicate.ExecuteNonQueryAsync(cancellationToken);
+			return result;
+		}
 	}
 }

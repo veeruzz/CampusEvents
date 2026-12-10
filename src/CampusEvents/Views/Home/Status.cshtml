@@ -1,0 +1,12 @@
+@model int
+@{
+	ViewData["Title"] = Model switch
+	{
+		400 => "Request not accepted",
+		405 => "Action not available",
+		_ => "Page not found"
+	};
+}
+<h1>@ViewData["Title"]</h1>
+<p>Open the relevant page and try again. If a form expired, reload it before submitting.</p>
+<a asp-controller="Events" asp-action="Index">Return to Events</a>
