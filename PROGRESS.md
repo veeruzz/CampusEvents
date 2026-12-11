@@ -70,9 +70,9 @@ Codex y Claude comparten este único checkout. Este tablero es la referencia com
 | Campo | Valor |
 |---|---|
 | Turno de escritura | **LIBRE** |
-| Tarea | Remediación local, Release y respaldo verificados. C12 y C15 quedan pendientes de decisión del propietario. |
-| Base | final-remediation-02, commit funcional ef7eac35484159d193ddc67855d09fd4e327d7d1 |
-| Actualizado | Cierre local de la remediación definitiva. |
+| Tarea | Ninguna. Reverificación definitiva cerrada. Claude y Codex inactivos hasta nueva instrucción del propietario. |
+| Base | final-remediation-02, commit funcional ef7eac35484159d193ddc67855d09fd4e327d7d1, HEAD previo al cierre 7eafe7d8659b8be964c18576ca5279c0de3d6464 |
+| Actualizado | 2026-12-11, cierre de la reverificación con el commit documental autorizado por el propietario. |
 
 **Roles.** Codex implementa y corrige. Claude audita sin modificar código, pruebas, workflows ni Release. El propietario decide los cambios de rol, las autorizaciones y las discrepancias.
 
@@ -89,6 +89,16 @@ Un turno que parezca abandonado solo lo libera el propietario. Los procesos abie
 
 - La matriz C01–C19, las diferencias entre clasificación inicial y reclasificación, las evidencias de Release y los riesgos pendientes figuran en [SECOND-REMEDIATION.md](SECOND-REMEDIATION.md).
 - Las validaciones alojadas de GitHub, Azure y los recorridos completos de accesibilidad quedan pendientes. Claude puede tomar el turno para reverificar el checkpoint local.
+
+## Reverificación definitiva de Claude: 2026-12-11
+
+Decisión: **GO LOCAL.** Informe vigente: [CLAUDE-FINAL-REVERIFICATION.md](CLAUDE-FINAL-REVERIFICATION.md). Prevalece sobre la sección siguiente, que es histórica.
+
+- 147/147 en Release y Debug. ZIP `63CD2678…5B7C2` probado en local. El único fallo de la prueba dinámica fue del guion, no de la aplicación.
+- C01–C19 y A1–A6: cerrados en local, salvo C12 y C15.
+- **Decisiones del propietario, 2026-12-11.** C12: riesgo residual aceptado para el alcance académico; **no corregido técnicamente**; la revocación individual de sesiones queda como mejora futura. C15: comportamiento actual aceptado según el SRS y la Lección 09, incluida la consecuencia sobre las inscripciones; sin reglas nuevas.
+- No se recomienda otra remediación. Codex sigue inactivo.
+- **Siguiente paso:** el propietario consulta al profesor y autoriza, por separado, GitHub y Azure. Aún no es entregable: faltan repositorio público, URL y videos.
 
 ## Auditoría de Claude: estado al cierre del 2026-12-10
 
