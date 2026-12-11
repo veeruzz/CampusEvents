@@ -70,9 +70,9 @@ Codex y Claude comparten este único checkout. Este tablero es la referencia com
 | Campo | Valor |
 |---|---|
 | Turno de escritura | **LIBRE** |
-| Tarea | Reverificación independiente de la segunda remediación C01–C19 |
-| Base | final-remediation-02, Release funcional en 0dfffcb |
-| Actualizado | Debug y Release 137/137, ambas bonificaciones locales y evidencia visual pública conservadas |
+| Tarea | Claude terminó la reverificación C01–C19 y la evaluación final. Codex será el siguiente agente, encargado de la última remediación, pero **permanece inactivo** hasta que se cumplan tres condiciones: commit documental finalizado, integridad del repositorio verificada e instrucciones definitivas del propietario recibidas |
+| Base | final-remediation-02, Release funcional en 0dfffcb, HEAD 12a45e3 |
+| Actualizado | 2026-12-10, noche (UTC−04:00). Cierre documental en el commit siguiente a 12a45e3, sin cambios funcionales |
 
 **Roles.** Codex implementa y corrige. Claude audita sin modificar código, pruebas, workflows ni Release. El propietario decide los cambios de rol, las autorizaciones y las discrepancias.
 
@@ -89,3 +89,89 @@ Un turno que parezca abandonado solo lo libera el propietario. Los procesos abie
 
 - La matriz C01–C19, las diferencias entre clasificación inicial y reclasificación, las evidencias de Release y los riesgos pendientes figuran en [SECOND-REMEDIATION.md](SECOND-REMEDIATION.md).
 - Las validaciones alojadas de GitHub, Azure y los recorridos completos de accesibilidad quedan pendientes. Claude puede tomar el turno para reverificar el checkpoint local.
+
+## Auditoría de Claude: estado al cierre del 2026-12-10
+
+Auditoría local **terminada**. Decisión: **NO-GO para entregar hoy; CONDITIONAL GO para corregir y publicar.**
+
+- [CLAUDE-REVERIFICATION.md](CLAUDE-REVERIFICATION.md): estado de C01–C19, pruebas, lista priorizada para Codex y evidencias. Prevalece sobre esta sección si difieren.
+- [FINAL-ACCEPTANCE.md](FINAL-ACCEPTANCE.md): decisión, condiciones, preguntas para el profesor y estimación académica.
+
+### Punto exacto de reanudación
+
+1. Codex espera, sin tomar el turno, hasta que se cumplan las tres condiciones del tablero.
+2. Después, Codex corrige C02, A1, C04, C10 y A2, y **también C09 y los demás hallazgos de accesibilidad (A3–A6)**, por decisión del propietario, y regenera el ZIP. Claude reverifica. C12 y C15 esperan decisión del propietario.
+3. El propietario consulta al profesor (bonificación 1, SRS, zona horaria, uso de IA) y autoriza GitHub y Azure.
+4. Pendiente de autorización: limpiar catálogos temporales y archivos de Temp, y detener CEMS en 7464.
+
+### Resultados
+
+| Comprobación | Resultado |
+|---|---|
+| Regresión Release | 137/137, incluidas las 115 históricas |
+| ZIP | SHA-256 `0601B1A72F59D55EDD5A7B47C12AEBCC53A71F1D73F7F4A9D0926EC246093961`; 144/144 archivos idénticos al compilado |
+| Escenario integral (`v1.mjs`) | 181/183. Un fallo real (C02); el otro fue de la propia prueba |
+| Bootstrap concurrente | 20/20 en 3 rondas |
+| Bonificación 1 (última plaza) | 25/25 rondas, sin sobrecupo. La rúbrica pide mostrar una excepción de concurrencia; aquí el perdedor espera el bloqueo y recibe un rechazo sin excepción |
+| Bonificación 2 (error seguro) | `b3r2.mjs offline`, 37/37: cuatro 500 genéricos, con y sin sesión, correlacionados con el log; recuperación en 5 s |
+| Revocación de Administrator | `b3r2.mjs revoke`, 29/29; rol restaurado a `b@example.test`. POST con sesión nueva: NOT VERIFIED, aceptado por el propietario |
+| Controles negativos del clasificador | 85/86. `03-admin-list` acepta cualquier `Assert.True() Failure`. Las 12 fallas reales se atribuyen cada una a un solo grupo |
+| Mutaciones puntuales | 19 de 21 detectadas; 2 sobreviven |
+| Visual y accesibilidad (Edge) | 98/103; los 5 fallos tienen una sola causa (A3). Reflow por emulación: el zoom real queda NOT VERIFIED. No equivale a conformidad WCAG |
+
+### C01–C19, clasificación final en local
+
+- **CLOSED en local:** C01, C03, C05, C06, C07, C08, C11 (con la limitación aceptada), C14, C17, C19.
+- **PARTIAL:** C02, C04, C09, C10, C12, C13, C16. C09 baja de CLOSED: sobreviven mutaciones relevantes.
+- **OPEN:** C18. **Pendiente de decisión del propietario, no aceptado:** C15. Tampoco está aceptado C12.
+
+### Hallazgos por corregir (para Codex, cuando el propietario lo autorice)
+
+| Prioridad | Hallazgo | Criterio de cierre y prueba de regresión |
+|---|---|---|
+| Alta | **C02.** Editar una categoría mientras se borra da HTTP 500 (39 de 40 rondas); datos íntegros. `AdminCategoriesController.cs:127-138` no captura `DbUpdateConcurrencyException` | Respuesta controlada, nunca 500. Prueba HTTP con borrado entre la lectura y el guardado |
+| Alta | **A1.** Identity 10.0.15 con aviso moderado `GHSA-47j5-f64q-w7xc` (NU1902), sin registrar. Impacto en CEMS no evaluado | Actualizar a la versión corregida o documentar la excepción. Compilación sin NU1902 y suite completa |
+| Media | **A2.** Foco invisible en botones azules (blanco sobre blanco); enlaces a 2,3–2,5:1. `site.css:28` y `:526`. El color de `:28` procede de la Lección 01 | Indicador de al menos 3:1. Repetir el recorrido con Tab |
+| Media | **C12.** Una cookie copiada sigue válida tras cerrar sesión | Pendiente de decisión del propietario: corregir o aceptar por escrito. Si se corrige, prueba con la cookie antigua |
+| Media | **C04, C10.** RTM con estados obsoletos; README sin URL, sin comandos de secretos y con una rama `main` que no existe | Contrastar cada fila y comando con el estado real |
+| Baja | **A3.** `/Admin/Events` se desborda con un título de 200 caracteres sin espacios. `.management-card h2`, `site.css:564`, sin `overflow-wrap` | Sin desplazamiento horizontal a 320, 390 y 1280 px |
+| Baja | **C13 / A4.** La CSP bloquea el `display:none` en línea del resumen de validación: viñeta roja vacía en Events/Create y Edit | Sin viñeta ni avisos CSP en consola |
+| Baja | **A5.** Errores de formulario sin `aria-invalid` ni `aria-describedby`; botones repetidos sin nombre único; sin `aria-current` | Comprobarlo en el HTML generado |
+| Baja | **A6.** La cabecera de Administrator ocupa 330 px a 320 px de ancho. Estético, no funcional | Revisión visual |
+| Baja | **C18.** `upload-artifact` y `download-artifact` en v4 (la Lección 10 también usa v4) | Actualizar, o justificar |
+
+**Huecos de cobertura, no defectos demostrados.** Ninguna prueba falla si se quita: el número SQL del log (`k-log-sql-number`); ni si se quitan a la vez (`s-combined-full-suite`, 137/137) la captura de FK en Edit de evento, el estado en Admin/ConfirmCancellation, los límites de C14 en título/ubicación, descripción y login, el bloqueo exclusivo y la guarda de Production del bootstrap, el hash de igualación de tiempo y HSTS. Codex debe añadir una prueba específica para cada una que se quiera proteger.
+
+### Pendiente y limitaciones
+
+- **Pruebas:** zoom real; GitHub, CI/CD alojado, Azure y URL (AC-012); videos.
+- **Lecciones:** 00, 01 y 10 leídas íntegras; 02–09 solo en parte. No se puede afirmar una revisión completa de las once.
+- **SRS:** la Lección 09 trata v1.4.0/CR-005 como aprobada; `CLAUDE.md` como propuesta. Consultar al profesor.
+- **Dato alterado:** la prueba de teclado inscribió a `p4@example.test` en el evento 82 pero canceló **otra** inscripción suya. Solo afecta al catálogo temporal `main`.
+- **Metadatos y datos:** en las pruebas `revoke` y `offline`, las 11 huellas de datos de `main` y de `empty` quedaron idénticas. De `CemsDevelopment` solo se comprobaron los metadatos; sus datos son NOT VERIFIED.
+
+### Recursos que permanecen activos
+
+| Recurso | Detalle |
+|---|---|
+| Proceso 26816 | CEMS en `https://localhost:7464`, catálogo `empty`. Los procesos 47000 y 38424 ya no existen; 7463 está libre |
+| LocalDB | `MSSQLLocalDB` arrancada |
+| Catálogo `main` | `CemsReverify_bdeb1c12aa4e403283c3e73ac2070cce`, ONLINE |
+| Catálogo `empty` | `CemsReverify_44acc57bc72f480fa16997a3e0bf4670`, ONLINE |
+
+Ningún Edge, Node ni proceso de pruebas de la auditoría sigue abierto, y no hay catálogos `CemsL02Test_*` residuales. `CemsDevelopment` está ONLINE. La limpieza requiere autorización. Si se reinicia el equipo, la aplicación se detendrá; los catálogos se conservan.
+
+### Evidencias
+
+**Respaldo persistente:** `C:\Users\iande\CampusEvents-Evidencias\2026-12-10-reverificacion`, con 355 archivos verificados. `MANIFIESTO-SHA256.csv` tiene SHA-256 `A1EE6E3B080FC4E34CB3A4E971CAC9F3E91AE7455CE42EF5DCE69063FCE31A3C`. Las rutas de la tabla están en su subcarpeta `reverificacion`. Los originales siguen en `C:\Users\iande\AppData\Local\Temp\claude\s\609741316844\scratchpad`, que Windows puede borrar.
+
+| Evidencia | Ubicación y SHA-256 |
+|---|---|
+| Regresión | `tr\reverify-Release.trx` |
+| Mutaciones 1–7 | `mut\results.json` `69A3F86A977653A3AD6948AF4F146F03F9C24BAC8FD998317B7D9EC050D95CDD`. Muestra `k-challenge-return` como ERROR por un fallo de consola; su TRX confirma que fue detectada |
+| Mutaciones 8–21 | `mut\results-2.json` `4F2734CC50B0F891473E18B260A6C26BE4FCA850862D4E303CF5E8AFC68BCF71` |
+| TRX de mutaciones | `mut\trx\` (21) |
+| Visual | `w\shots-1796882174308\` (67 capturas); `w\logs\vis.mjs-1796882209382.json` `7DFA7788781792939C588083E8D64F9C116425D6F6A6E91F5DF3F7047D1A9BF5` |
+| `check`, `revoke` y `offline` del 2026-12-10 | Archivos y SHA-256 en `CLAUDE-REVERIFICATION.md`, sección 8 |
+| `b3.mjs check` fallido | `w\logs\b3.mjs-1796883701777.json` `3995FBEAEB09979C37BE3D9B9D1686F0BB517FF3969EE8D5AE988F4B93A52133` |
+| Escenarios HTTP | `w\logs\v1.mjs-1796880388594.json`, `v2.mjs-1796880592014.json`, `b2.mjs-1796878867127.json` |
