@@ -56,7 +56,7 @@ Run `dotnet build -c Release` and `dotnet test -c Release --no-build` before pac
 - [Lesson 10 Azure handoff](docs/Lesson-10-Handoff.md)
 - [Demonstration checklist](docs/Demonstration-Checklist.md)
 
-The gated Azure workflow is prepared locally. A live URL and hosted CI/CD run will be recorded here after an approved deployment and successful smoke check.
+The production catalog is available at [cems-veeruzz.azurewebsites.net/Events](https://cems-veeruzz.azurewebsites.net/Events). The first deployment from `main` passed CI, authenticated to Azure via OIDC, and verified the catalog over HTTPS. [GitHub Actions run](https://github.com/veeruzz/CampusEvents/actions/runs/48837200272)
 
 The local checkout uses `final-remediation-02`. The workflows expect an approved integration branch named `main` for pull request CI and promotion. See the Azure handoff for branch integration, environment approval, migration and smoke-test steps.
 

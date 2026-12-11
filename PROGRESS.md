@@ -70,9 +70,9 @@ Codex y Claude comparten este único checkout. Este tablero es la referencia com
 | Campo | Valor |
 |---|---|
 | Turno de escritura | **LIBRE** |
-| Tarea | Ninguna. Reverificación definitiva cerrada. Claude y Codex inactivos hasta nueva instrucción del propietario. |
-| Base | final-remediation-02, commit funcional ef7eac35484159d193ddc67855d09fd4e327d7d1, HEAD previo al cierre 7eafe7d8659b8be964c18576ca5279c0de3d6464 |
-| Actualizado | 2026-12-11, cierre de la reverificación con el commit documental autorizado por el propietario. |
+| Tarea | Validación obligatoria en producción realizada. Publicación documental autorizada por el propietario. |
+| Base | final-remediation-02, HEAD 4144a7fb663868c5d2026b7eb2de9e0dcb4edf7d, commit funcional ef7eac35484159d193ddc67855d09fd4e327d7d1 |
+| Actualizado | Validación funcional, persistencia y rendimiento en Azure. |
 
 **Roles.** Codex implementa y corrige. Claude audita sin modificar código, pruebas, workflows ni Release. El propietario decide los cambios de rol, las autorizaciones y las discrepancias.
 
@@ -89,6 +89,67 @@ Un turno que parezca abandonado solo lo libera el propietario. Los procesos abie
 
 - La matriz C01–C19, las diferencias entre clasificación inicial y reclasificación, las evidencias de Release y los riesgos pendientes figuran en [SECOND-REMEDIATION.md](SECOND-REMEDIATION.md).
 - Las validaciones alojadas de GitHub, Azure y los recorridos completos de accesibilidad quedan pendientes. Claude puede tomar el turno para reverificar el checkpoint local.
+
+## Publicación y CI en GitHub
+
+- Publicado el checkpoint `760241be7eb162ef22820c8624c0ea59a5afada9` como `main`. El clon público sin asistente de credenciales devolvió el mismo SHA. [Repositorio](https://github.com/veeruzz/CampusEvents)
+- CI alojado exitoso en 11 min 36 s, con compilación Release, pruebas SQL Server y carga del TRX y ZIP. `CEMS_DEPLOY_ENABLED` está ausente y el trabajo de Azure quedó omitido. [Ejecución](https://github.com/veeruzz/CampusEvents/actions/runs/48718975404)
+
+## Checkpoint de Azure y CD
+
+- Azure for Students está activa y mantiene el límite de gasto en `On`. Los proveedores `Microsoft.Web`, `Microsoft.Sql` y `Microsoft.ManagedIdentity` están registrados.
+- El propietario seleccionó **Central US**. Azure confirmó App Service **Windows F1** gratuito, runtime **.NET 10 LTS** para Windows y Azure SQL Database **Basic**, 5 DTU y 2 GB.
+- SQL Basic tiene una tarifa de catálogo de **USD 0,161 por día** en Central US. El costo recurrente máximo estimado de la configuración prevista es **USD 4,991 por un mes de 31 días**, sin complementos de pago.
+- Zona de Production acordada: `America/Puerto_Rico`. CD sigue desactivado, con `CEMS_DEPLOY_ENABLED` sin configurar. Esta fase se cerró sin aprovisionar recursos ni iniciar consumo de crédito.
+- Próxima tarea, previa autorización: aprovisionar en Central US el grupo `rg-cems-veeruzz`, el plan `asp-cems-veeruzz-f1`, la Web App `cems-veeruzz`, el servidor SQL `sql-cems-veeruzz`, la base `cemsdb` y la identidad administrada `id-cems-veeruzz-cd`. La selección de región no constituye autorización de aprovisionamiento.
+
+### Intento autorizado de aprovisionamiento
+
+- Se creó únicamente `rg-cems-veeruzz` en `centralus`. El grupo quedó en `Succeeded` y el inventario confirmó que está vacío. El plan Windows F1 fue rechazado con `RequestDisallowedByAzure`.
+- La política de la suscripción `Allowed resource deployment regions` permite `westus2`, `spaincentral`, `francecentral`, `chilecentral` y `switzerlandnorth`. El catálogo regional consultado antes no reflejaba esta restricción. La comprobación previa de West US 2 mostró SQL Basic no disponible.
+- Azure confirmó que el límite de gasto continúa en `On`. Azure CLI no devolvió el saldo estudiantil. El script de migraciones revisado sigue disponible con SHA-256 `39893415CBF366CB4E972ACB71168EFDEC3FC3DF68CEFD4B75EA27E18F8CFCEC`. La configuración de Production `America/Puerto_Rico`, las conexiones SQL y la federación OIDC quedan pendientes del host y la base autorizados. CD sigue desactivado.
+- Se autorizó usar Spain Central con el grupo existente. La creación del plan `asp-cems-veeruzz-f1` solicitó F1, pero Azure creó un plan Linux. La lectura directa del recurso en ARM confirmó `sku.name=F1`, `sku.tier=Free`, `reserved=true` y cero aplicaciones. El inventario general y la respuesta inicial mostraron el SKU discrepante `U13`. Azure rechazó la Web App Windows por incompatibilidad con el plan. Se conservó el grupo y se detuvo el aprovisionamiento. Queda pendiente autorización para sustituir exclusivamente el plan vacío y confirmar el saldo antes de crear SQL Basic. CD sigue desactivado.
+- Con autorización expresa se eliminó el plan Linux tras comprobar en ARM que era F1 Free y tenía cero aplicaciones. Se recreó por ARM con `reserved=false`. ARM confirmó F1 Free, Windows, Spain Central y `Succeeded`.
+- Se creó `cems-veeruzz`, en estado `Running`, con runtime `v10.0`, HTTPS obligatorio, TLS mínimo 1.2, Production y `America/Puerto_Rico`. Azure asignó `cems-veeruzz.azurewebsites.net`. También se creó `id-cems-veeruzz-cd` en Spain Central. El hostname corresponde al host aprovisionado y queda pendiente verificar la aplicación tras el despliegue. CD sigue desactivado y SQL Basic espera confirmación del saldo.
+
+
+### SQL de Production y preparación del primer despliegue
+
+- El propietario confirmó el saldo estudiantil antes del aprovisionamiento. En Spain Central, Azure SQL dejó `cemsdb` Online en Basic, 5 DTU y 2 GB. El límite de gasto permanece activado. La Web App usa HTTPS obligatorio y `America/Puerto_Rico`.
+- Se verificó el SHA-256 autorizado de `cems-sql-production-resume.ps1` (`ECC9AEAD4F1A72354AD35FAC1AA00D8220C795224A09510DE8A2721A8B16400A`). El script terminó con código 0. El historial SQL pasó de 0/4 a 4/4 migraciones. Se verificaron lectura y escritura con permisos limitados y rollback, y la configuración segura de la conexión en App Service. Se eliminó la regla de firewall temporal del operador. Permanecen las reglas de las dos IP de salida de la Web App.
+- GitHub: el entorno `production` admite solo `main`, define `AZURE_WEBAPP_NAME=cems-veeruzz` y tiene los tres secretos requeridos por Azure Login. Azure: la identidad `id-cems-veeruzz-cd` tiene federación con GitHub Actions para ese entorno, con los identificadores de propietario y repositorio verificados y audiencia `api://AzureADTokenExchange`. Su rol Website Contributor se limita a la Web App.
+- El workflow publicado en `main` (`760241be7eb162ef22820c8624c0ea59a5afada9`) coincide con el local. Requiere CI, verifica el SHA-256 del ZIP, solicita el token OIDC y comprueba por HTTPS que `/Events` devuelve HTTP 200 con el catálogo. [Ejecución exitosa de CI](https://github.com/veeruzz/CampusEvents/actions/runs/48718975404).
+- `CEMS_DEPLOY_ENABLED` sigue ausente del repositorio y del entorno `production`. Pendiente autorización para configurarlo como variable del repositorio, lanzar el workflow en `main` y verificar el primer inicio de sesión OIDC, el despliegue y el catálogo público.
+
+### Primer despliegue de producción
+
+- Con autorización del propietario se configuró la variable del repositorio `CEMS_DEPLOY_ENABLED=true` y se inició el workflow desde `main`. [Ejecución 48837200272](https://github.com/veeruzz/CampusEvents/actions/runs/48837200272).
+
+- Resultado: CI y CD exitosos para `760241be7eb162ef22820c8624c0ea59a5afada9`. GitHub Actions verificó el SHA-256 del ZIP, autenticó mediante OIDC, desplegó en la Web App existente y validó el catálogo.
+- Una solicitud HTTPS independiente a [`/Events`](https://cems-veeruzz.azurewebsites.net/Events) devolvió HTTP 200 y el encabezado esperado del catálogo. Se usaron los recursos y permisos existentes, con el presupuesto estimado de hasta $4,991 en un mes de 31 días.
+
+
+### Validación funcional en producción
+
+URL: [catálogo HTTPS de CampusEvents](https://cems-veeruzz.azurewebsites.net/Events). Revisión desplegada `760241be7eb162ef22820c8624c0ea59a5afada9`.
+
+| Requisito | Evidencia en producción |
+|---|---|
+| UC-001 | Catálogo y detalle públicos, búsqueda por título y ubicación, filtro por categoría y orden cronológico, con dos eventos ficticios publicados. |
+| UC-002 | Alta ficticia, desafío al abrir Mine, inicio de sesión, retorno a Mine, refresco, cierre y nuevo desafío. |
+| UC-003 | Inscripción confirmada y visible en Mine. |
+| UC-004 | Consulta de la inscripción propia, cancelación y retiro de la acción de cancelación en Mine. |
+| UC-005 | Borrador, edición, publicación, rechazo al consultar un borrador ajeno, cancelación por el propietario y borrado de otro borrador con verificación HTTP 404 posterior. El primer borrado devolvió HTTP 503 y dejó intacto el borrador de prueba original. |
+| UC-006 | El organizador vio el participante y el cupo restante. Otro organizador recibió HTTP 404. |
+| UC-007 | Alta, edición y borrado de categoría de prueba. Concesión y revocación de Organizer. El acceso de prueba se denegó en una sesión existente y en una nueva tras la revocación. |
+| UC-008 | La vista de administración mostró eventos de dos organizadores. Se canceló un evento publicado ajeno y se comprobó que el registro siguió visible con estado Cancelled. |
+| AC-008 | Cuenta ficticia, evento publicado e inscripción persistieron tras el reinicio de App Service. El primer ensayo de cuenta registró HTTP 503 durante la recuperación. Se verificó HTTP 200 al repetir el ensayo y volver a iniciar sesión. |
+| AC-012 | Flujos de visitante, participante, organizador y administrador demostrados por HTTPS en Azure, con el despliegue de la Lección 10. |
+| NFR-PER-001 | Azure SQL confirmó 500 eventos y 2.000 inscripciones vigentes. En condiciones de un usuario, 30 peticiones HTTPS al catálogo y dos detalles devolvieron HTTP 200 en 180–707 ms. Otras 15 navegaciones en Edge midieron 322–996 ms hasta `loadEventEnd`, todas HTTP 200, por debajo de unos 2 s. Se verificó la retirada de los dos lotes temporales de rendimiento y sus reglas temporales de firewall. |
+
+La inicialización puntual comprobó cero membresías Administrator antes de usar el ZIP publicado y el comando documentado. La membresía ficticia se verificó en SQL. Se retiró la regla SQL temporal y no se instaló un inicializador permanente. Las credenciales se protegieron localmente con DPAPI. Se revocaron los roles Organizer de las cinco cuentas de prueba usadas en los ensayos.
+
+Evidencia local en `artifacts/production-validation/`. Registros principales `functional-5f22162566.jsonl`, `functional-0316068db7.jsonl`, `performance-7a56c8275f70.jsonl`, `performance-d202294ff93b.jsonl` y los dos registros de la validación inicial. El manifiesto conserva el SHA-256 de los archivos. No se crearon recursos ni se cambiaron planes. El propietario autorizó publicar únicamente README.MD y PROGRESS.md.
 
 ## Reverificación definitiva de Claude: 2026-12-11
 
