@@ -7,12 +7,15 @@
 <h1>Create Category</h1>
 
 <form asp-controller="AdminCategories" asp-action="Create" method="post" asp-antiforgery="true">
-	<div asp-validation-summary="ModelOnly" class="error-message" role="alert"></div>
+	@if (ViewData.ModelState[string.Empty]?.Errors.Count > 0)
+	{
+		<div asp-validation-summary="ModelOnly" class="error-message" role="alert"></div>
+	}
 
 	<div class="form-field">
 		<label asp-for="Name"></label>
-		<input asp-for="Name" />
-		<span asp-validation-for="Name" class="field-validation-error"></span>
+		<input asp-for="Name" aria-describedby="Name-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Name)]?.Errors.Count > 0 ? "true" : null)" />
+		<span asp-validation-for="Name" id="Name-error" class="field-validation-error"></span>
 	</div>
 
 	<div class="event-actions">

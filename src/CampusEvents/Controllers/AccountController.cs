@@ -98,7 +98,7 @@ public class AccountController : Controller
 		var user = await _userManager.FindByNameAsync(model.Email);
 		var result = Microsoft.AspNetCore.Identity.SignInResult.Failed;
 		if (user is null)
-			_ = new PasswordHasher<ApplicationUser>().VerifyHashedPassword(TimingUser, TimingHash.Value, model.Password);
+			_ = _userManager.PasswordHasher.VerifyHashedPassword(TimingUser, TimingHash.Value, model.Password);
 		else
 			result = await _signInManager.PasswordSignInAsync(user, model.Password, false, false);
 

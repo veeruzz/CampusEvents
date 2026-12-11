@@ -16,68 +16,71 @@
 	asp-antiforgery="true"
 	class="event-form">
 
-	<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+	@if (!ViewData.ModelState.IsValid)
+	{
+		<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+	}
 
 	<div class="form-field">
 		<label asp-for="Title" class="field-label"></label>
-		<input asp-for="Title" class="field-control" required />
-		<span asp-validation-for="Title" class="validation-message"></span>
+		<input asp-for="Title" aria-describedby="Title-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Title)]?.Errors.Count > 0 ? "true" : null)" class="field-control" required />
+		<span asp-validation-for="Title" id="Title-error" class="validation-message"></span>
 	</div>
 
 	<div class="form-field">
 		<label asp-for="Description" class="field-label"></label>
-		<textarea asp-for="Description"
+		<textarea asp-for="Description" aria-describedby="Description-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Description)]?.Errors.Count > 0 ? "true" : null)"
 			class="field-control event-description"
 			rows="6"
 			required></textarea>
-		<span asp-validation-for="Description" class="validation-message"></span>
+		<span asp-validation-for="Description" id="Description-error" class="validation-message"></span>
 	</div>
 
 	<div class="form-field">
 		<label asp-for="CategoryId" class="field-label"></label>
-		<select asp-for="CategoryId"
+		<select asp-for="CategoryId" aria-describedby="CategoryId-error" aria-invalid="@(ViewData.ModelState[nameof(Model.CategoryId)]?.Errors.Count > 0 ? "true" : null)"
 			asp-items="Model.CategoryOptions"
 			class="field-control"
 			required>
 			<option value="">Select a Category</option>
 		</select>
-		<span asp-validation-for="CategoryId" class="validation-message"></span>
+		<span asp-validation-for="CategoryId" id="CategoryId-error" class="validation-message"></span>
 	</div>
 
 	<div class="form-field">
 		<label asp-for="Location" class="field-label"></label>
-		<input asp-for="Location" class="field-control" required />
-		<span asp-validation-for="Location" class="validation-message"></span>
+		<input asp-for="Location" aria-describedby="Location-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Location)]?.Errors.Count > 0 ? "true" : null)" class="field-control" required />
+		<span asp-validation-for="Location" id="Location-error" class="validation-message"></span>
 	</div>
 
 	<div class="form-field">
 		<label asp-for="StartDateTime" class="field-label"></label>
-		<input asp-for="StartDateTime"
+		<input asp-for="StartDateTime" aria-describedby="StartDateTime-error" aria-invalid="@(ViewData.ModelState[nameof(Model.StartDateTime)]?.Errors.Count > 0 ? "true" : null)"
 			type="datetime-local"
 			asp-format="{0:yyyy-MM-ddTHH:mm}"
 			class="field-control"
 			required />
-		<span asp-validation-for="StartDateTime" class="validation-message"></span>
+		<span asp-validation-for="StartDateTime" id="StartDateTime-error" class="validation-message"></span>
 	</div>
 
 	<div class="form-field">
 		<label asp-for="EndDateTime" class="field-label"></label>
-		<input asp-for="EndDateTime"
+		<input asp-for="EndDateTime" aria-describedby="EndDateTime-error" aria-invalid="@(ViewData.ModelState[nameof(Model.EndDateTime)]?.Errors.Count > 0 ? "true" : null)"
 			type="datetime-local"
 			asp-format="{0:yyyy-MM-ddTHH:mm}"
 			class="field-control"
 			required />
-		<span asp-validation-for="EndDateTime" class="validation-message"></span>
+		<span asp-validation-for="EndDateTime" id="EndDateTime-error" class="validation-message"></span>
 	</div>
 
 	<div class="form-field">
 		<label asp-for="Capacity" class="field-label"></label>
-		<input asp-for="Capacity"
+		<input asp-for="Capacity" aria-describedby="Capacity-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Capacity)]?.Errors.Count > 0 ? "true" : null)"
 			type="number"
 			min="1"
 			class="field-control"
 			required />
-		<span asp-validation-for="Capacity" class="validation-message"></span>
+		<span asp-validation-for="Capacity" id="Capacity-error" class="validation-message"></span>
 	</div>
 
 	<div class="form-actions">

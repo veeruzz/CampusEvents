@@ -1,10 +1,12 @@
 using System.Net;
 using System.Data.Common;
+using System.Diagnostics;
 using CampusEvents.Data;
 using CampusEvents.Models;
 using CampusEvents.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,6 +66,80 @@ public partial class OrganizerEventHttpTests
 		Assert.Equal("/Account/AccessDenied", Location(await fresh.GetAsync("/AdminUsers")).AbsolutePath);
 		await using var verify = database.CreateContext();
 		Assert.Equal(targetId, (await verify.UserRoles.SingleAsync()).UserId);
+	}
+
+	[Fact]
+	public async Task BootstrapHoldsExclusiveSqlLockWhileReadingUsers()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var armed = false;
+		var observed = false;
+		var boundary = new SqlBoundary("FROM [AspNetUsers]", async () =>
+		{
+			if (!armed || observed) return;
+			await using var connection = new SqlConnection(database.ConnectionString);
+			await connection.OpenAsync();
+			await using var probe = new SqlCommand(
+				"SELECT APPLOCK_TEST('public', 'Cems.ProductionBootstrap', 'Shared', 'Session')", connection);
+			Assert.Equal(0, await probe.ExecuteScalarAsync());
+			observed = true;
+		});
+		using var host = CreateHost(database, FixedClock(), boundary);
+		var (owner, _) = await AccountsAsync(host);
+		await using var scope = host.Services.CreateAsyncScope();
+		armed = true;
+		await ProductionBootstrap.RunAsync(scope.ServiceProvider, owner);
+		Assert.True(observed, "The bootstrap user lookup was not observed.");
+	}
+
+	[Fact]
+	public async Task BootstrapCommandRefusesDevelopment()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		string id;
+		await using (var scope = host.Services.CreateAsyncScope())
+		{
+			var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+			var account = new ApplicationUser { UserName = OwnerEmail, Email = OwnerEmail, DisplayName = "Classroom administrator" };
+			Assert.True((await users.CreateAsync(account, Password)).Succeeded);
+			id = account.Id;
+		}
+
+		var start = new ProcessStartInfo("dotnet")
+		{
+			UseShellExecute = false,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+			CreateNoWindow = true
+		};
+		start.ArgumentList.Add(typeof(Program).Assembly.Location);
+		start.ArgumentList.Add("--bootstrap-administrator");
+		start.Environment["DOTNET_ENVIRONMENT"] = "Development";
+		start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development";
+		start.Environment["ApplicationTime__Zone"] = "UTC";
+		start.Environment["ConnectionStrings__DefaultConnection"] = database.ConnectionString;
+		start.Environment["Bootstrap__AdministratorUserId"] = id;
+		using var process = Process.Start(start)!;
+		var output = process.StandardOutput.ReadToEndAsync();
+		var error = process.StandardError.ReadToEndAsync();
+		try
+		{
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+			await process.WaitForExitAsync(timeout.Token);
+		}
+		finally
+		{
+			if (!process.HasExited)
+			{
+				process.Kill();
+				await process.WaitForExitAsync();
+			}
+		}
+		Assert.Contains("Bootstrap requires Production.", await output + await error);
+		Assert.NotEqual(0, process.ExitCode);
+		await using var verify = database.CreateContext();
+		Assert.Empty(await verify.UserRoles.ToListAsync());
 	}
 
 	[Fact]
@@ -173,9 +249,9 @@ public partial class OrganizerEventHttpTests
 		Assert.Contains("Second by event ID", html);
 		Assert.Contains("Earlier despite its ID", html);
 		Assert.True(html.IndexOf("Earlier despite its ID", StringComparison.Ordinal) <
-			html.IndexOf("First by event ID", StringComparison.Ordinal));
+			html.IndexOf("First by event ID", StringComparison.Ordinal), "Admin event start-time order changed.");
 		Assert.True(html.IndexOf("First by event ID", StringComparison.Ordinal) <
-			html.IndexOf("Second by event ID", StringComparison.Ordinal));
+			html.IndexOf("Second by event ID", StringComparison.Ordinal), "Admin event ID tie-break order changed.");
 		using var invalid = await browser.GetAsync("/Admin/Events?pageSize=12");
 		Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
 	}
@@ -210,6 +286,170 @@ public partial class OrganizerEventHttpTests
 		{
 			if (command.CommandText.Contains(commandFragment, StringComparison.Ordinal)) await callback();
 			return result;
+		}
+	}
+
+	[Fact]
+	public async Task EventEditWithConcurrentCategoryRemovalPreservesOriginalEvent()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var originalCategory = await CategoryAsync(database);
+		await using var writer = database.CreateContext();
+		var replacement = new Category { Name = "Disposable replacement" };
+		writer.Categories.Add(replacement);
+		await writer.SaveChangesAsync();
+		var boundary = new SqlBoundary("UPDATE [Events]", async () =>
+		{
+			Assert.Equal(1, await writer.Categories.Where(row => row.Id == replacement.Id).ExecuteDeleteAsync());
+		});
+		using var host = CreateHost(database, FixedClock(), boundary);
+		var (owner, _) = await AccountsAsync(host);
+		var id = await EventAsync(database, originalCategory, owner, "Original title", EventStatus.Draft);
+		using var browser = Browser(host);
+		await SignInAsync(browser, OwnerEmail);
+		var path = $"/Events/Edit/{id}";
+		var fields = ValidFields(replacement.Id, await FormTokenAsync(browser, path));
+		using var response = await SendFormAsync(browser, path, fields);
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Contains("still available", await response.Content.ReadAsStringAsync());
+		var persisted = await ReadEventAsync(database, id);
+		Assert.Equal(originalCategory, persisted.CategoryId);
+		Assert.Equal("Original title", persisted.Title);
+		Assert.False(await writer.Categories.AnyAsync(row => row.Id == replacement.Id));
+	}
+
+	[Fact]
+	public async Task AdministratorCannotConfirmCancellationOfFutureDraft()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		var (owner, _) = await AccountsAsync(host);
+		await GrantAdministratorAsync(host, OwnerEmail);
+		var category = await CategoryAsync(database);
+		var id = await EventAsync(database, category, owner, "Future draft", EventStatus.Draft);
+		using var browser = Browser(host);
+		await SignInAsync(browser, OwnerEmail);
+		using var response = await browser.GetAsync($"/Admin/ConfirmCancellation/{id}?page=2&pageSize=25");
+
+		Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+		Assert.Equal("/Admin/Events", Location(response).AbsolutePath);
+		Assert.Equal("2", QueryHelpers.ParseQuery(Location(response).Query)["page"].ToString());
+		Assert.Equal(EventStatus.Draft, (await ReadEventAsync(database, id)).Status);
+	}
+
+	[Theory]
+	[InlineData("Title", 200)]
+	[InlineData("Location", 200)]
+	[InlineData("Description", 4000)]
+	public async Task EventFormEnforcesLengthBoundaryAndAssociatesValidation(string field, int maximum)
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock());
+		await AccountsAsync(host);
+		var category = await CategoryAsync(database);
+		using var browser = Browser(host);
+		await SignInAsync(browser, OwnerEmail);
+		const string path = "/Events/Create";
+		var form = await browser.GetStringAsync(path);
+		Assert.DoesNotContain("validation-summary", form);
+		Assert.DoesNotContain("aria-invalid=\"true\"", form);
+		var fields = ValidFields(category, await FormTokenAsync(browser, path));
+		fields[field] = new string('x', maximum + 1);
+		using var invalid = await SendFormAsync(browser, path, fields);
+		Assert.Equal(HttpStatusCode.OK, invalid.StatusCode);
+		var html = await invalid.Content.ReadAsStringAsync();
+		Assert.Contains("aria-invalid=\"true\"", html);
+		Assert.Contains($"aria-describedby=\"{field}-error\"", html);
+		Assert.Contains($"id=\"{field}-error\"", html);
+		Assert.DoesNotContain("style=\"display:none\"", html);
+		await using var query = database.CreateContext();
+		Assert.False(await query.Events.AnyAsync());
+
+		fields[field] = new string('x', maximum);
+		using var accepted = await SendFormAsync(browser, path, fields);
+		Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+		Assert.Equal(1, await query.Events.CountAsync());
+	}
+
+	[Fact]
+	public async Task CategoryDeletedBetweenEditReadAndSaveReturnsNotFound()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var category = await CategoryAsync(database);
+		var raced = false;
+		var boundary = new SqlBoundary("UPDATE [Categories]", async () =>
+		{
+			await using var writer = database.CreateContext();
+			Assert.Equal(1, await writer.Categories.Where(row => row.Id == category).ExecuteDeleteAsync());
+			raced = true;
+		});
+		using var host = CreateHost(database, FixedClock(), boundary);
+		await AccountsAsync(host);
+		await GrantAdministratorAsync(host, OwnerEmail);
+		using var browser = Browser(host);
+		await SignInAsync(browser, OwnerEmail);
+		var path = $"/AdminCategories/Edit/{category}";
+		var token = await FormTokenAsync(browser, path);
+
+		using var response = await SendFormAsync(browser, path,
+			new() { ["Name"] = "Renamed Category", ["__RequestVerificationToken"] = token });
+
+		Assert.True(raced);
+		Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+		await using var verify = database.CreateContext();
+		Assert.False(await verify.Categories.AnyAsync(row => row.Id == category || row.Name == "Renamed Category"));
+		Assert.False(await verify.Events.AnyAsync(row => row.CategoryId == category));
+	}
+
+	[Fact]
+	public async Task UnknownAccountStillPerformsPasswordHashVerification()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		var hasher = new CountingPasswordHasher();
+		using var host = CreateHost(database, FixedClock()).WithWebHostBuilder(builder =>
+			builder.ConfigureServices(services => services.AddSingleton<IPasswordHasher<ApplicationUser>>(hasher)));
+		using var browser = Browser(host);
+		using var response = await SendFormAsync(browser, "/Account/Login", new()
+		{
+			["Email"] = "nonexistent@example.test",
+			["Password"] = Password,
+			["__RequestVerificationToken"] = await FormTokenAsync(browser, "/Account/Login")
+		});
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Contains("Invalid login attempt.", await response.Content.ReadAsStringAsync());
+		Assert.Equal(1, hasher.Verifications);
+	}
+
+	[Fact]
+	public async Task LoginRejectsEmailBeyondIdentityLimitBeforeLookup()
+	{
+		await using var database = await IsolatedSqlServerDatabase.CreateAsync();
+		using var host = CreateHost(database, FixedClock(), new SqlBoundary("FROM [AspNetUsers]", () =>
+			throw new InvalidOperationException("Invalid Login input reached the Identity lookup.")));
+		using var browser = Browser(host);
+		using var response = await SendFormAsync(browser, "/Account/Login", new()
+		{
+			["Email"] = new string('x', 246) + "@example.test",
+			["Password"] = Password,
+			["__RequestVerificationToken"] = await FormTokenAsync(browser, "/Account/Login")
+		});
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		var html = await response.Content.ReadAsStringAsync();
+		Assert.Contains("maximum length of 256", html);
+		Assert.Contains("aria-invalid=\"true\"", html);
+	}
+
+	private sealed class CountingPasswordHasher : PasswordHasher<ApplicationUser>
+	{
+		public int Verifications { get; private set; }
+
+		public override PasswordVerificationResult VerifyHashedPassword(ApplicationUser user, string hashedPassword, string providedPassword)
+		{
+			Verifications++;
+			return base.VerifyHashedPassword(user, hashedPassword, providedPassword);
 		}
 	}
 

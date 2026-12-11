@@ -59,6 +59,8 @@ public class ProductionBoundaryTests
 		var reference = Regex.Match(html, "<code>(?<trace>[^<]+)</code>").Groups["trace"].Value;
 		Assert.NotEmpty(reference);
 		Assert.Contains(logs.Messages, item => item.Contains("Unexpected request failure") && item.Contains(reference));
+		Assert.True(logs.Messages.Any(item => item.Contains($"reference {reference}; cause SqlException; SQL number 4060", StringComparison.Ordinal)),
+			"Correlated SQL diagnostic omitted expected error number 4060.");
 		Assert.Contains(logs.Messages, item => item.Contains("StatusCode: 500"));
 		var captured = string.Join("\n", logs.Messages);
 		foreach (var marker in new[] { missingCatalog, target.DataSource, Password, target.ConnectionString, "ClientConnectionId" })
@@ -97,6 +99,8 @@ public class ProductionBoundaryTests
 		using var otherAddress = CreateClient(host, "192.0.2.12");
 		using var catalog = await client.GetAsync("/Events?search=" + QueryMarker);
 		Assert.Equal(HttpStatusCode.OK, catalog.StatusCode);
+		Assert.True(catalog.Headers.TryGetValues("Strict-Transport-Security", out var hsts), "Production HTTPS response omitted HSTS.");
+		Assert.Contains("max-age=", Assert.Single(hsts));
 
 		var loginToken = await GetTokenAsync(client, "/Account/Login");
 		var loginFields = new Dictionary<string, string>
@@ -166,6 +170,22 @@ public class ProductionBoundaryTests
 			Assert.Contains(httpLogs, entry => entry.Contains($"Path: {path}") && entry.Contains($"Method: {method}") &&
 				entry.Contains($"StatusCode: {status}") && entry.Contains("Duration"));
 		}
+
+		var email = registrationFields["Email"];
+		using var signedIn = await PostAsync(otherAddress, "/Account/Login", new Dictionary<string, string>
+		{
+			["Email"] = email,
+			["Password"] = Password,
+			["__RequestVerificationToken"] = await GetTokenAsync(otherAddress, "/Account/Login")
+		});
+		Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
+		Assert.Contains(email, await otherAddress.GetStringAsync("/Participant"));
+		using var authenticatedFault = await otherAddress.GetAsync("/__test-only/production-fault");
+		Assert.Equal(HttpStatusCode.InternalServerError, authenticatedFault.StatusCode);
+		var authenticatedHtml = await authenticatedFault.Content.ReadAsStringAsync();
+		Assert.Contains("Something went wrong", authenticatedHtml);
+		Assert.DoesNotContain(email, authenticatedHtml, StringComparison.OrdinalIgnoreCase);
+		Assert.DoesNotContain("__RequestVerificationToken", authenticatedHtml);
 	}
 
 	[Fact]
@@ -190,7 +210,7 @@ public class ProductionBoundaryTests
 	{
 		var client = host.CreateClient(new WebApplicationFactoryClientOptions
 		{
-			BaseAddress = new Uri("https://localhost"),
+			BaseAddress = new Uri("https://cems.example.test"),
 			AllowAutoRedirect = false,
 			HandleCookies = true
 		});

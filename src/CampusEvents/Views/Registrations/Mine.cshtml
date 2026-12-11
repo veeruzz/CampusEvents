@@ -69,7 +69,7 @@ else
 
 				<div class="event-actions">
 					<a asp-controller="Events" asp-action="Details" asp-route-id="@registration.EventId"
-					   class="button-secondary">
+					   class="button-secondary" aria-label="View Event: @registration.Event.Title">
 						View Event
 					</a>
 
@@ -79,7 +79,7 @@ else
 							  method="post"
 							  asp-antiforgery="true"
 							  class="event-action-form">
-							<button type="submit" class="button-danger">
+							<button type="submit" class="button-danger" aria-label="Cancel My Registration for @registration.Event.Title">
 								Cancel My Registration
 							</button>
 						</form>

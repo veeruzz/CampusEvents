@@ -2,33 +2,35 @@
 
 SRS v1.4.0 identifies CR-005 as proposed. Confirm approval with the instructor before claiming full conformance.
 
+A local status describes the recorded checkout or historical checkpoint. Hosted Azure smoke, workflow runs, production performance, deployment URL and video evidence are pending. C12 and C15 are open decisions in [Final-Remediation-Decisions.md](docs/Final-Remediation-Decisions.md).
+
 The second-remediation evidence includes 137 passing cases in each configuration, the released ZIP's revision and checksum, isolated RCSI contention over HTTPS, safe HTTP 500 correlation and a five-page Edge comparison. Hosted, full accessibility and operational claims remain subject to the per-row limitations below. See [SECOND-REMEDIATION.md](SECOND-REMEDIATION.md).
 
 | Requirement | Status | Evidence |
 |---|---|---|
-| AC-001 | Local | UC-001–005 mediante HTTP, SQL Server y/o navegador. |
-| AC-002 | Local | UC-001–005 mediante HTTP, SQL Server y/o navegador. |
-| AC-003 | Local | UC-001–005 mediante HTTP, SQL Server y/o navegador. |
-| AC-004 | Local | UC-001–005 mediante HTTP, SQL Server y/o navegador. |
-| AC-005 | Parcial | Invariantes, Organizer y Admin constatados localmente. A04, CR-005 y alcance de pruebas pendientes. |
-| AC-006 | Parcial | Invariantes, Organizer y Admin constatados localmente. A04, CR-005 y alcance de pruebas pendientes. |
-| AC-007 | Parcial | Invariantes, Organizer y Admin constatados localmente. A04, CR-005 y alcance de pruebas pendientes. |
+| AC-001 | VERIFIED (local) | EventsController, EventsHttpTests and Lesson 03 Edge checks cover search/location, Category intersection, retained criteria, ordering, first/last and empty results. |
+| AC-002 | PARTIAL | AuthenticationHttpTests covers create, login, challenge, return and logout in the active browser. C12 remains open for revocation of a previously issued session. |
+| AC-003 | VERIFIED (local) | OrganizerEventHttpTests and Lessons 05–06 cover owned create, validation, Edit, Publish, Cancel and eligible Delete with SQL readback. C15 is a pending policy decision. |
+| AC-004 | VERIFIED (local) | OrganizerEventHttpTests and Lesson 07 cover enrollment, My Registrations, own cancellation and updated availability. |
+| AC-005 | VERIFIED (local) | RegistrationServiceTests and OrganizerEventHttpTests cover duplicate, status, ownership, Category and capacity guards with SQL readback. Live membership remediation is recorded in FINAL-REMEDIATION.md. |
+| AC-006 | VERIFIED (local) | OrganizerEventHttpTests covers own roster, foreign ordinary Organizer refusal and the authorized dual-role roster. Live Organizer membership and owner-scoped writes were verified with existing and fresh sessions. |
+| AC-007 | VERIFIED (local) | Admin controllers, OrganizerEventHttpTests and Lesson 08 cover role assignment, Category CRUD, 10/25/50 pagination, and cross-owner cancellation. CR-005 approval and hosted demonstration remain pending. |
 | AC-008 | PARTIAL | Local application restart and isolated backup/restore preserve data. Approved host restart/redeployment remains pending. |
-| AC-009 | VERIFIED (local) | Debug and Release covered HTTP 400/404/405, protected POST operations, concurrent writes and correlated generic HTTP 500 responses. |
-| AC-010 | VERIFIED (local) | Debug and Release each passed 137 cases including all 115 historical cases. The second-remediation mutation review attributed all 12 failures across eight groups. |
-| AC-011 | Parcial | Calidad local y ramas de prueba identificadas. Pendientes NFR operativos, accesibilidad y compatibilidad. |
+| AC-009 | VERIFIED (local) | SQL-backed HTTP covers expected refusals, including missing Category after concurrent deletion and deleted Category selection during Event edit. The Production interruption exercise verified four correlated generic 500 responses and recovery. Session revocation is tracked separately under FR-ACC-005. |
+| AC-010 | VERIFIED (local) | The audited base passed 137 Release cases including the 115 historical cases. Registration capacity, eligibility and protected HTTP workflows satisfy the representative coverage criterion. The separate mutation expansion is tracked below. |
+| AC-011 | PARTIAL | See individual NFR rows for accessibility, compatibility, performance and host limits. C12 remains open. |
 | AC-012 | PENDING | Requires approved Azure deployment and hosted end-to-end evidence. |
-| AC-013 | VERIFIED (local) | README documents .NET 10, SQL Server LocalDB, configuration, migrations and commands. |
+| AC-013 | PARTIAL | README provides prerequisites, LocalDB, process-scoped secrets, migration, test and launch commands. Clean-copy verification is recorded below when executed. |
 | BR-AUT-001 | Local | Atributos, challenge, AccessDenied y antiforgery. Pruebas HTTP de los tres roles autenticados. |
 | BR-AUT-002 | PARTIAL | Live membership, owner checks and separately scoped dual-role roster behavior verified locally. Exhaustive dual-role mutation coverage remains pending. |
 | BR-AUT-003 | VERIFIED (local) | Policy queries current Administrator membership. After SQL revocation the former administrator's existing cookie was denied on GET and POST. |
 | BR-AUT-004 | Local | Atributos, challenge, AccessDenied y antiforgery. Pruebas HTTP de los tres roles autenticados. |
 | BR-CAT-001 | VERIFIED | SQL Server unique index rejected case variants and HTTP forms displayed field errors. |
 | BR-CAT-002 | VERIFIED (Lesson 02 schema) | Applied SQL Server foreign key uses NO_ACTION for category deletion. |
-| BR-EVT-001 | PARTIAL | SQL Server migration enables the chronological date constraint. Form validation remains pending. |
+| BR-EVT-001 | VERIFIED (local) | EventInputModel and OrganizerEventHttpTests cover invalid chronology including equal times; SQL check constraint also enforces it. |
 | BR-EVT-002 | VERIFIED (local) | Fixed-clock HTTP tests covered Draft publication before, at and after start. |
-| BR-EVT-003 | PARTIAL | SQL Server rejected capacity zero. Organizer workflows remain pending. |
-| BR-EVT-004 | PARTIAL | Applied SQL Server foreign key links Events to Categories. Organizer workflows remain pending. |
+| BR-EVT-003 | VERIFIED (local) | EventInputModel and OrganizerEventHttpTests reject non-positive capacity on Create and Edit. The SQL check constraint independently protects capacity. |
+| BR-EVT-004 | VERIFIED (local) | Organizer HTTP forms reject missing Category; SQL FK protects persistence. The create vs. Category removal race was verified on the audit base. |
 | BR-EVT-005 | VERIFIED (Lesson 02 catalog) | Fixed-clock relational regression and Edge confirmed Published future-start eligibility. |
 | BR-EVT-006 | VERIFIED (local) | HTTP and coordinated-write tests verified cancellation refusal at or after start. |
 | BR-EVT-007 | Local | Catálogo, cancelación y negativa a republicar Cancelled. HTTP con estados y reloj fijo. |
@@ -44,16 +46,16 @@ The second-remediation evidence includes 137 passing cases in each configuration
 | FR-ACC-001 | VERIFIED (local) | Prior HTTPS registration plus regression coverage for a submitted email over the documented 256-character boundary and no persisted account. |
 | FR-ACC-002 | VERIFIED (Lesson 04) | HTTP regressions rejected missing display name, mismatched confirmation, weak password and duplicate email without an extra row. |
 | FR-ACC-003 | VERIFIED (Lesson 04) | Identity cookie admitted the signed-in account to the protected participant page. |
-| FR-ACC-004 | Local con límites | Alta, unicidad secuencial, login válido y error uniforme, logout, protección y retorno. Faltan A04/A08. |
-| FR-ACC-005 | VERIFIED (Lesson 04) | With a valid antiforgery token, POST logout ended the session. A tokenless POST returned 400 and the existing session continued. |
-| FR-ACC-006 | PARTIAL | Anonymous calls to the participant area redirected to Login. Later lessons add protected organizer and administrator workflows. |
+| FR-ACC-004 | VERIFIED (local) | AuthenticationHttpTests covers generic invalid login. AccountController uses Identity password verification and never repeats a protected POST after login. |
+| FR-ACC-005 | PARTIAL | POST logout, cookie removal in the active browser and antiforgery are verified. C12 remains open for revocation of a previously issued ticket. |
+| FR-ACC-006 | VERIFIED (local) | Anonymous access challenges for Participant, Organizers and Administrators are covered in the HTTP suite. Signed-in unauthorized users are denied. |
 | FR-ACC-007 | VERIFIED (local) | Existing GET return and external-URL rejection tests passed. A challenged Registration POST returns through login to Details without repeating the write. |
 | FR-ADM-001 | VERIFIED (local) | Tested direct routes with an authenticated non-Administrator. |
 | FR-ADM-002 | VERIFIED (local) | Clean Production fixture, repeated Administrator bootstrap, Organizer grant, concurrent role writes and existing Organizer-cookie revocation verified with SQL readback. |
 | FR-ADM-003 | VERIFIED (local) | Authenticated HTTP verified page sizes, first/middle/last links, malformed and out-of-range requests, HTTP 400, empty state, and retained redirect state. |
 | FR-ADM-004 | VERIFIED (local) | Browser and HTTP verified eligible cross-owner cancellation and persistence. |
 | FR-ADM-005 | VERIFIED (local) | Browser and HTTP tested valid create, trimming and duplicate rejection. |
-| FR-ADM-006 | VERIFIED (local) | HTTP verified unchanged-name Edit and case-insensitive conflict refusal. |
+| FR-ADM-006 | VERIFIED (local) | HTTP verified unchanged-name Edit and case-insensitive conflict refusal. A separate connection removed the Category before the Edit UPDATE; HTTP returned 404 and SQL readback confirmed integrity. |
 | FR-ADM-007 | VERIFIED (local) | Browser deleted an unused Category and HTTP tests preserved a referenced Category and its Event. |
 | FR-EVT-001 | VERIFIED (Lesson 05) | HTTPS browser and SQL Server HTTP regressions verified creation with the authenticated organizer ID. |
 | FR-EVT-002 | VERIFIED (Lesson 05) | Creation persisted Draft status even when the request included a different status. |
@@ -85,13 +87,13 @@ The second-remediation evidence includes 137 passing cases in each configuration
 | FR-SRH-007 | VERIFIED | SQL Server regression returned zero results for a term that matched a Draft only. |
 | FR-SRH-008 | VERIFIED | Cancelled direct Details display the notice, catalog excludes Cancelled, and Lesson 07 verifies registration refusal. |
 | FR-SRH-009 | VERIFIED | SQL Server and HTTP regressions covered supported sizes, page boundaries, tied dates, and malformed values. |
-| NFR-ACC-001 | Parcial | Nombres, H1, semántica y foco histórico. Falta evaluación completa con teclado, contraste y lector de pantalla. |
-| NFR-ACC-002 | Parcial | Nombres, H1, semántica y foco histórico. Falta evaluación completa con teclado, contraste y lector de pantalla. |
-| NFR-ACC-003 | Parcial | Nombres, H1, semántica y foco histórico. Falta evaluación completa con teclado, contraste y lector de pantalla. |
+| NFR-ACC-001 | PARTIAL | Edge and HTTP confirmed field names and associations on tested forms. Invalid Create/Edit capacity has an accessible description in the Edge accessibility tree. A screen-reader session remains unverified. |
+| NFR-ACC-002 | PARTIAL | Tab traversed 13 Administrator controls at 320 CSS px, including the skip link, navigation and primary action. Historical catalog keyboard coverage remains below. Full keyboard-only workflows and browser zoom remain unverified. |
+| NFR-ACC-003 | PARTIAL | Razor applies semantic headings and navigation and renders aria-current on the matching primary destination. Public pagination state is documented below. Broader assistive-technology checks remain pending. |
 | NFR-COM-001 | Parcial | Catálogo histórico Edge/Chrome y 26 URLs en tres anchos con Edge. Faltan flujos protegidos en segundo navegador y host aprobado. |
-| NFR-COM-002 | Parcial | Catálogo histórico Edge/Chrome y 26 URLs en tres anchos con Edge. Faltan flujos protegidos en segundo navegador y host aprobado. |
+| NFR-COM-002 | PARTIAL | Administrator Event Oversight with a 200-character unbroken title fit 320, 390 and 1280 CSS px in Edge. Authenticated Organizer validation fit 320 px. Actual browser zoom, additional protected workflows in a second browser and the approved host remain unverified. |
 | NFR-PER-001 | Parcial | Ensayo histórico local de escala SRS. Entorno aprobado sin medir. |
-| NFR-PER-002 | Local | Filtro, orden y límite SQL antes de materializar. A07. |
+| NFR-PER-002 | VERIFIED (local) | EventsController composes eligibility, search, filter, ordering, Skip and Take in SQL. Lesson 03 and Lesson 09 evidence covers the bounded query. A07 was remediated for repeated sizes and empty page ranges. |
 | NFR-REL-001 | Local | Persistencia, negativas sin escritura parcial y cupo. Reinicio y restore histórico. Azure pendiente. |
 | NFR-REL-002 | Local | Persistencia, negativas sin escritura parcial y cupo. Reinicio y restore histórico. Azure pendiente. |
 | NFR-REL-003 | Local | Persistencia, negativas sin escritura parcial y cupo. Reinicio y restore histórico. Azure pendiente. |
@@ -99,19 +101,34 @@ The second-remediation evidence includes 137 passing cases in each configuration
 | NFR-SEC-002 | Local | Identity, hashing del framework y antiforgery probado en mutaciones. |
 | NFR-SEC-003 | Local | Identity, hashing del framework y antiforgery probado en mutaciones. |
 | NFR-SEC-004 | Local, detección limitada | Historial alcanzable y JSON revisados por patrones. Custodia del host pendiente. |
-| NFR-SEC-005 | VERIFIED (local) | Production GET and POST SQL connection failures returned correlated safe 500 responses; tested diagnostics excluded SQL target and credentials. |
+| NFR-SEC-005 | VERIFIED (local) | Four Production HTTPS requests returned generic 500 responses during a real LocalDB outage, including two signed-in requests. Unique references correlated to SQL 4060. Matched cookies, tokens, account markers and connection details were absent from the fault HTML and tested log sink. |
 | NFR-USA-001 | Parcial | Navegación por rol, feedback y confirmaciones observados. Faltan recorridos asistivos y datos adversos. |
 | NFR-USA-002 | Parcial | Navegación por rol, feedback y confirmaciones observados. Faltan recorridos asistivos y datos adversos. |
 | NFR-USA-003 | Parcial | Navegación por rol, feedback y confirmaciones observados. Faltan recorridos asistivos y datos adversos. |
 | NFR-USA-004 | Parcial | Navegación por rol, feedback y confirmaciones observados. Faltan recorridos asistivos y datos adversos. |
-| UC-001 | PARTIAL | Catalog, Details, search, filters, and pagination verified. Registration availability and cancelled direct links remain pending. |
-| UC-002 | Local | Catálogo/Details y alta/login/logout/challenge. Demostración desde URL desplegada pendiente. |
+| UC-001 | VERIFIED (local) | Lessons 02–03 and 07 cover upcoming catalog, filters, pagination, Details, availability and direct Cancelled notice. Deployed demonstration remains pending. |
+| UC-002 | PARTIAL | AuthenticationHttpTests covers account creation, login, challenge, return and active-browser logout. C12 and the deployed demonstration remain pending. |
 | UC-003 | Local | Inscripción, confirmación/cupo, Mine y cancelación propia. Demostración remota pendiente. |
 | UC-004 | Local | Inscripción, confirmación/cupo, Mine y cancelación propia. Demostración remota pendiente. |
-| UC-005 | Local con límites | Gestión propia, roster, conteos y excepción dual. A04 y evidencia remota pendientes. |
-| UC-006 | Local con límites | Gestión propia, roster, conteos y excepción dual. A04 y evidencia remota pendientes. |
+| UC-005 | VERIFIED (local) | OrganizerEventHttpTests and Lessons 05–07 cover owned management and guarded transitions. Organizer role revocation is verified locally. Deployed demonstration remains pending. |
+| UC-006 | VERIFIED (local) | OrganizerEventHttpTests and Lesson 08 cover the owned roster, availability counts, foreign denial and authorized dual-role access. Deployed demonstration remains pending. |
 | UC-007 | VERIFIED (local) | Fresh migrations and two idempotent Production bootstraps, role grant through real HTTP and SQL readback. Hosted demonstration remains pending. |
-| UC-008 | Local con límites | Categorías, roles, lista transversal y cancelación. CR-005, A04 y demo remota pendientes. |
+| UC-008 | VERIFIED (local) | Admin.Events and CancelEvent cover all owners, all statuses, bounded pagination, eligibility and SQL persistence. CR-005 approval and deployed demonstration remain pending. |
+
+## Definitive remediation evidence
+
+The top-level matrix contains 106 distinct IDs, with an exact normalized identifier match to the instructor's SRS v1.4.0. The dated checkpoints below retain their original scope.
+
+- C02: `CategoryDeletedBetweenEditReadAndSaveReturnsNotFound` passed in the isolated Debug run. A second LocalDB connection deleted the Category immediately before the EF UPDATE. The HTTP response was 404 and SQL readback found neither the deleted row nor a replacement or linked Event.
+- A1: The advisory concerns ASP.NET Core Identity passkey processing. CEMS uses password-based Identity and exposes no passkey attestation/assertion endpoint. The installed dependency and shared runtime versions are still in scope for patching. Identity and EF references now use 10.0.16 on `net10.0`. Restore and initial Debug build completed with no warnings. [Microsoft GHSA-47j5-f64q-w7xc advisory](https://github.com/advisories/GHSA-47j5-f64q-w7xc)
+- C18: GitHub Actions uses upload v7 and download v8. The reusable CI uploads a named artifact containing the release ZIP and checksum using default archive mode. CD downloads that name from the same run and checks the inner ZIP's SHA-256. The Node 24 runner generation is supported by the GitHub-hosted runner strategy. Hosted CI/CD remains pending. [Upload release notes](https://github.com/actions/upload-artifact/releases) · [Download release notes](https://github.com/actions/download-artifact/releases)
+- NuGet reported no known vulnerabilities in direct or transitive dependencies of either project against the configured sources. Warnings were not suppressed.
+- A2–A6: Edge 158.0.4370.61 rendered authenticated Administrator Event Oversight at 320, 390 and 1280 CSS px without horizontal overflow for an unbroken 200-character title. Thirteen sequential keyboard focus stops had a 3 px solid outline and a minimum measured contrast of 7.37:1 against the surrounding surface. Organizer Create and Edit hid the empty summary and exposed the capacity error through the associated field description in the accessibility tree. The exercise observed zero CSP violation entries and zero requests to external origins. It used width emulation and the accessibility tree. Actual zoom and screen-reader operation remain unverified.
+- C09: The first campaign detected 18 individual groups. Four baseline runs aborted before executing a test because the test host could not load Azure.Core. Fresh isolated runs detected all four remaining mutations. Results confirm 22 detected groups against clean passing baselines, including distinct signatures for Administrator ordering, tied IDs and bad page size. Seven classifier controls passed. The file-level comparison with the 115-case checkpoint `ce1ecd9` retained its assertion operands and predicates, and all 115 original cases appeared in the Release regression.
+- B1: Two independently authenticated HTTPS sessions each received HTTP 302 after competing for capacity one. One saw registration confirmation and one saw the full-event refusal. An independent SQL query returned one persisted registration and no constraint violations. The lock in RegistrationService remains in place.
+- B2: Four HTTPS 500 responses had distinct references ending in `23`, `25`, `27` and `29`, each with SQL error 4060 in the restricted diagnostic log. Anonymous Home remained HTTP 200. The six table fingerprints matched across the outage, sole registration remained intact and HTTPS recovered after 5.29 s. The independent SQL check verified ONLINE, no constraint violations and no test listener or residual test process. The launcher returned 1 even though its Node report completed with every check, no error and empty probe stderr. Both the raw launcher result and the independent check are retained.
+
+Local evidence is retained in `artifacts/definitive-remediation/`, including the initial authenticated-error failure, the corrected Retry, independent SQL readback, browser captures, mutation TRX files and regression results. This directory is ignored by Git.
 
 ## Lesson 01 evidence (2026-12-07)
 

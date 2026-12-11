@@ -128,6 +128,10 @@ public class AdminCategoriesController : Controller
 		{
 			await _context.SaveChangesAsync();
 		}
+		catch (DbUpdateConcurrencyException)
+		{
+			return NotFound();
+		}
 		catch (DbUpdateException exception) when (IsUniqueCategoryNameViolation(exception))
 		{
 			_context.Entry(category).State = EntityState.Detached;

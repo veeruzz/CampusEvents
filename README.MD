@@ -3,19 +3,40 @@ Course Project #1 — ASP.NET Core MVC, Razor and project-owned CSS.
 
 ## Local setup
 
-Prerequisites are the .NET 10 SDK, Git, SQL Server 2025 LocalDB, and the EF Core 10 CLI. From the solution root in PowerShell:
+Install Git, a .NET 10 SDK providing ASP.NET Core 10.0.16 or later, and SQL Server 2025 Express LocalDB. Use the EF Core 10.0.16 CLI for the migration command. To rehearse from a clean local copy, clone the repository outside OneDrive and run the remaining commands from that clone.
 
 ```powershell
+$source = git rev-parse --show-toplevel
+$clone = Join-Path $env:TEMP ('cems-readme-' + [guid]::NewGuid().ToString('N'))
+git clone --branch final-remediation-02 -- "$source" "$clone"
+Set-Location "$clone"
+dotnet --list-runtimes
+$efTools = Join-Path $clone '.cems-tools'
+dotnet tool install --tool-path $efTools dotnet-ef --version 10.0.16
 sqllocaldb start MSSQLLocalDB
-dotnet restore
-dotnet build --no-restore
-dotnet test --no-build
+dotnet restore CampusEvents.slnx
+dotnet build CampusEvents.slnx --no-restore
+$env:CEMS_TEST_SQLSERVER = 'Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=True;TrustServerCertificate=True'
+dotnet test tests/CampusEvents.Tests/CampusEvents.Tests.csproj --no-build --no-restore
+Remove-Item Env:CEMS_TEST_SQLSERVER
+```
+
+Use a fresh Development catalog and fictional seed accounts. The following variables apply to this PowerShell process and its children. Generate separate unique classroom passwords when prompted.
+
+```powershell
 $env:ASPNETCORE_ENVIRONMENT = 'Development'
-dotnet ef database update --project src/CampusEvents --no-build
+$catalog = 'CemsLocal_' + [guid]::NewGuid().ToString('N')
+$env:ConnectionStrings__DefaultConnection = "Server=(localdb)\MSSQLLocalDB;Database=$catalog;Integrated Security=True;TrustServerCertificate=True"
+$env:SeedAccounts__Administrator__Email = 'administrator@example.test'
+$env:SeedAccounts__Organizer__Email = 'organizer@example.test'
+$env:SeedAccounts__Administrator__Password = (Get-Credential -UserName 'administrator@example.test' -Message 'Enter the fictional Administrator password').GetNetworkCredential().Password
+$env:SeedAccounts__Organizer__Password = (Get-Credential -UserName 'organizer@example.test' -Message 'Enter the fictional Organizer password').GetNetworkCredential().Password
+& (Join-Path $efTools 'dotnet-ef.exe') database update --project src/CampusEvents --no-build
+dotnet dev-certs https --check --trust
 dotnet run --project src/CampusEvents --no-build --launch-profile https
 ```
 
-Before starting Development, set `SeedAccounts:Administrator:Email`, `SeedAccounts:Administrator:Password`, `SeedAccounts:Organizer:Email`, and `SeedAccounts:Organizer:Password` in Secret Manager for `src/CampusEvents`. Use distinct fictional accounts and unique passwords. If needed, trust the local HTTPS development certificate with `dotnet dev-certs https --trust`.
+Run `dotnet dev-certs https --trust` if the certificate check fails. If port 7080 or 5080 is occupied, use `--no-launch-profile -- --urls https://localhost:7180` in place of `--launch-profile https`. Stop your app with Ctrl+C and close the setup shell to end the process-scoped configuration. For reusable settings, use `dotnet user-secrets set 'SeedAccounts:Administrator:Email' 'administrator@example.test' --project src/CampusEvents` with the corresponding colon-delimited keys and values. Store credentials outside Git.
 
 Open the printed HTTPS URL at `/Events`. Development startup adds missing fictional sample records and provisions the two classroom roles. The catalog lists future Published events by start time and ID. Its search, Category filter, and pagination run on SQL Server. The Development host used for verification was UTC−04:00.
 
@@ -37,6 +58,6 @@ Run `dotnet build -c Release` and `dotnet test -c Release --no-build` before pac
 
 The gated Azure workflow is prepared locally. A live URL and hosted CI/CD run will be recorded here after an approved deployment and successful smoke check.
 
-The local remediation branch is `final-remediation-02`. The workflows use `main` as the integration branch and restrict deployment to `main`. Promotion requires owner approval and review of the changes before integrating into `main`.
+The local checkout uses `final-remediation-02`. The workflows expect an approved integration branch named `main` for pull request CI and promotion. See the Azure handoff for branch integration, environment approval, migration and smoke-test steps.
 
 The local Release from `0dfffcb018df16233a5137fff0d61eac8dd04f07` passed all 137 SQL Server tests. The ZIP and its SHA-256 are in `artifacts/second-remediation`. See [SECOND-REMEDIATION.md](SECOND-REMEDIATION.md) for the artifact digest, HTTPS evidence, visual checks and pending hosted verification.

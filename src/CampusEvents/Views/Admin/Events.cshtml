@@ -78,7 +78,7 @@ else
 
 				@if (eventItem.Status == EventStatus.Published && eventItem.StartDateTime > now)
 				{
-					<a asp-controller="Admin" asp-action="ConfirmCancellation" asp-route-id="@eventItem.Id" asp-route-page="@Model.CurrentPage" asp-route-pageSize="@Model.PageSize" class="button-danger" aria-label="Cancel @eventItem.Title">Cancel Event</a>
+					<a asp-controller="Admin" asp-action="ConfirmCancellation" asp-route-id="@eventItem.Id" asp-route-page="@Model.CurrentPage" asp-route-pageSize="@Model.PageSize" class="button-danger" aria-label="Cancel Event: @eventItem.Title">Cancel Event</a>
 				}
 			</article>
 		}

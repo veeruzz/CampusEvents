@@ -1,0 +1,22 @@
+# Decisiones pendientes de la remediación definitiva
+
+## C12 — Revocación individual de sesiones
+
+Se recomienda configurar un `ITicketStore` persistente para `Identity.Application` con SQL Server y Azure SQL. El navegador lleva una clave de sesión protegida y el servidor busca su ticket al autenticar. El cierre usa la eliminación de esa clave. Las demás sesiones conservan sus propios tickets. La validación de sello de Identity y las consultas actuales de membresía siguen siendo necesarias. La rotación del sello por cierre de sesión afecta a la cuenta completa y depende de la frecuencia de validación. Un registro de revocación con identificador en la cookie también permite revocar por sesión, pero requiere integrar su consulta en la validación de Identity y retener la marca hasta el vencimiento máximo. [API SessionStore](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.cookies.cookieauthenticationoptions.sessionstore?view=aspnetcore-10.0) · [CookieAuthenticationHandler](https://github.com/dotnet/aspnetcore/blob/main/src/Security/Authentication/Cookies/src/CookieAuthenticationHandler.cs)
+
+- **Persistencia.** Una tabla indexada por una clave aleatoria y por fecha de expiración evita un nuevo servicio alojado. Protege el ticket serializado con Data Protection y aplica permisos DML acotados al principal de ejecución. Las instancias necesitan el mismo almacén y anillo de claves para el entorno, con acceso administrado. Acordar explícitamente la continuidad de sesiones durante swaps de slots. [Administración de claves de Data Protection](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/default-settings?view=aspnetcore-10.0)
+- **Concurrencia.** La renovación actualiza solo una fila vigente y nunca vuelve a insertar una sesión eliminada. Logout afirma éxito después del borrado. Una solicitud ya autorizada antes del borrado puede completar su operación. Un fallo de almacenamiento debe impedir el acceso protegido y seguir la política de errores genéricos.
+- **Costo operativo.** Cada petición autenticada añade una lectura indexada. Medir p95 con las comprobaciones de membresía y verificar renovación, expiración, limpieza por lotes y recuperación del almacén. Un almacén en memoria pierde continuidad en reinicios y diverge entre instancias. Redis requiere un servicio adicional y semántica probada de expiración, renovación y persistencia.
+- **Transición.** Aprobar la migración, el esquema y el presupuesto de latencia antes de implementar. Prever un nuevo nombre de cookie y un reinicio de sesión para tickets del formato anterior. Validar una sesión cerrada, otra sesión simultánea de la misma cuenta, una renovación concurrente y persistencia con dos instancias. El riesgo sigue abierto y el propietario no lo ha aceptado.
+
+## C15 — Edición de Published hacia el pasado
+
+FR-EVT-006 permite editar Draft y Published. BR-EVT-002 exige fecha futura al publicar, BR-EVT-005 excluye del catálogo los eventos iniciados y FR-REG-005 deniega nuevas inscripciones en ellos. BR-EVT-006 limita la cancelación al período anterior al inicio. La Lección 09, en el checkpoint de escrituras concurrentes, contempla que Edit mueva el inicio al pasado y que la operación siguiente vuelva a evaluar el estado. La edición puede preservar inscripciones y sacar el evento del catálogo, además de impedir las cancelaciones sujetas al inicio.
+
+La opción compatible con la lección es conservar provisionalmente la regla actual y consultar al profesor. Si el curso autoriza una protección nueva, recomendar exigir un inicio futuro para un cambio de fecha de un Published que aún no comenzó. Eso conserva la edición de información histórica sin volver inmutable todo Published. Una regla más estricta que impida cualquier cambio del inicio de un Published ya iniciado además impediría reactivarlo. Esta última opción necesita una decisión sobre correcciones históricas y tratamiento de inscripciones vigentes. El propietario no ha aceptado el comportamiento actual. La decisión funcional sigue pendiente.
+
+## Consultas al profesor
+
+1. Confirmar si el bloqueo `UPDLOCK, HOLDLOCK` de la Lección 07 y un rechazo de cupo lleno satisfacen la primera bonificación. La rúbrica menciona una excepción de concurrencia. El índice único protege contra duplicados.
+2. Confirmar qué texto de CR-005 rige. El SRS marca v1.4.0 como propuesta y la Lección 09 la usa como aprobada.
+3. Confirmar zona horaria de Production, política de uso de IA y regla de edición C15 si se requiere un cambio.

@@ -25,7 +25,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-	outline: 3px solid #7aa7e8;
+	outline: 3px solid #174ea6;
 	outline-offset: 2px;
 }
 
@@ -55,6 +55,7 @@ textarea:focus-visible {
 
 .site-nav {
 	flex: 1;
+	min-width: 0;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -94,6 +95,7 @@ textarea:focus-visible {
 	}
 
 	.site-nav {
+		flex-basis: 100%;
 		flex-direction: column;
 	}
 }
@@ -370,6 +372,7 @@ textarea:focus-visible {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.65rem;
+	overflow-wrap: anywhere;
 }
 
 .role-label {
@@ -523,11 +526,6 @@ textarea:focus-visible {
 	cursor: pointer;
 }
 
-.button-danger:focus-visible, .button-primary:focus-visible, .button-secondary:focus-visible {
-	outline: 3px solid currentColor;
-	outline-offset: 2px;
-}
-
 .confirmation-panel {
 	max-width: 42rem;
 	padding: 1rem;
@@ -559,6 +557,7 @@ textarea:focus-visible {
 	padding: 1rem;
 	border: 1px solid currentColor;
 	border-radius: 0.35rem;
+	overflow-wrap: anywhere;
 }
 
 .management-card h2, .management-card h3 {
@@ -593,11 +592,10 @@ textarea:focus-visible {
 	text-decoration: none;
 }
 .button-danger:hover { background: #801a21; }
-.button-danger:focus-visible { outline-color: #762126; }
 .error-message { background: #fff2f0; color: #78191d; }
 .status-message { background: #e8f5ed; color: #17472d; }
 .form-actions { margin-block-start: 1rem; }
-.page-content h1, .event-card h2, .event-card h3 { overflow-wrap: anywhere; }
+.page-content h1, .event-card h2, .event-card h3, .registration-item h2 { overflow-wrap: anywhere; }
 
 @media (max-width: 40rem) {
 	.site-header-inner { gap: .5rem; padding-block: .5rem; }

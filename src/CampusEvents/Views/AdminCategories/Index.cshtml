@@ -38,8 +38,8 @@ else
 			<article class="management-card">
 				<h2>@category.Name</h2>
 				<div class="event-actions">
-					<a asp-action="Edit" asp-route-id="@category.Id" class="button-secondary">Edit</a>
-					<a asp-action="Delete" asp-route-id="@category.Id" class="button-danger">Delete</a>
+					<a asp-action="Edit" asp-route-id="@category.Id" class="button-secondary" aria-label="Edit @category.Name">Edit</a>
+					<a asp-action="Delete" asp-route-id="@category.Id" class="button-danger" aria-label="Delete @category.Name">Delete</a>
 				</div>
 			</article>
 		}

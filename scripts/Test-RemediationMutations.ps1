@@ -1,5 +1,7 @@
 param(
-    [Parameter(Mandatory)][string]$TemporaryRoot
+    [Parameter(Mandatory)][string]$TemporaryRoot,
+    [string[]]$MutationGroup,
+    [switch]$IncludeCombined
 )
 
 $ErrorActionPreference = 'Stop'
@@ -68,6 +70,10 @@ function Copy-Snapshot([string]$Name) {
 function Replace-InCopy($copy, $file, $old, $new) {
     $path = Get-ChildPath $copy $file
     $content = [IO.File]::ReadAllText($path)
+    if ($content.Contains("`r`n")) {
+        $old = $old -replace '(?<!\r)\n', "`r`n"
+        $new = $new -replace '(?<!\r)\n', "`r`n"
+    }
     $count = [regex]::Matches($content, [regex]::Escape($old)).Count
     if ($count -eq 0 -or $old -ceq $new) { throw "Mutation anchor missing or unchanged in $file" }
     $changed = $content.Replace($old, $new)
@@ -80,12 +86,31 @@ $groups = [ordered]@{
     '01-mine' = 'MineShowsOnlyOwnRegistrations'
     '02-antiforgery' = 'AdminMutationsWithoutAntiforgery'
     '03-admin-list' = 'AdminRowsAreOrdered'
+    '03-admin-id-tie' = 'AdminRowsAreOrdered'
+    '03-admin-size' = 'AdminRowsAreOrdered'
     '04-cookie' = 'LoginCookieIsSecureAndHttpOnly'
     '05-password' = 'AccountFormRejectsLongEmailAndPasswordWithoutDigit'
     '06-category-fk' = 'CategoryForeignKeyRaceReturnsControlledResponse'
     '07-registration-index' = 'SqlUniqueIndexViolationAtInsertReturnsDuplicate'
     '08-cancelled-warning' = 'Publish_OwnedFutureDraft_UpdatesStateAndPublicDiscovery'
+    '10-category-edit' = 'CategoryDeletedBetweenEditReadAndSave'
+    '11-log-sql-number' = 'Production_MissingSqlDatabaseReturnsCorrelatedError'
+    '12-event-edit-fk' = 'EventEditWithConcurrentCategoryRemoval'
+    '13-admin-confirm-status' = 'AdministratorCannotConfirmCancellationOfFutureDraft'
+    '14-title-limit' = 'EventFormEnforcesLengthBoundary'
+    '15-location-limit' = 'EventFormEnforcesLengthBoundary'
+    '16-description-limit' = 'EventFormEnforcesLengthBoundary'
+    '17-login-limit' = 'LoginRejectsEmailBeyondIdentityLimit'
+    '18-bootstrap-exclusive' = 'BootstrapHoldsExclusiveSqlLock'
+    '19-bootstrap-environment' = 'BootstrapCommandRefusesDevelopment'
+    '20-password-verification' = 'UnknownAccountStillPerformsPasswordHashVerification'
+    '21-hsts' = 'Production_LogsBoundedMetadata'
 }
+$runs = @(if ($MutationGroup) { $MutationGroup } else { $groups.Keys })
+foreach ($requested in $runs) {
+    if (!$groups.Contains($requested)) { throw "Unknown mutation group: $requested" }
+}
+if ($IncludeCombined) { $runs += '09-combined' }
 function Invoke-Mutation($copy, $group) {
     $app = 'src/CampusEvents'
     switch ($group) {
@@ -99,7 +124,13 @@ function Invoke-Mutation($copy, $group) {
         }
         '03-admin-list' {
             Replace-InCopy $copy "$app/Controllers/AdminController.cs" '.OrderBy(item => item.StartDateTime)' '.OrderByDescending(item => item.StartDateTime)'
-            Replace-InCopy $copy "$app/Controllers/AdminController.cs" 'Response.StatusCode = StatusCodes.Status400BadRequest;' ''
+        }
+        '03-admin-id-tie' {
+            Replace-InCopy $copy "$app/Controllers/AdminController.cs" '.ThenBy(item => item.Id)' '.ThenByDescending(item => item.Id)'
+        }
+        '03-admin-size' {
+            $old = 'Response.StatusCode = StatusCodes.Status400BadRequest;' + "`n`t`t`treturn View(`"BadRequest`", new ErrorPageViewModel`n`t`t`t{`n`t`t`t`tTitle = `"Invalid Page Size`","
+            Replace-InCopy $copy "$app/Controllers/AdminController.cs" $old ($old.Replace('Status400BadRequest', 'Status200OK'))
         }
         '04-cookie' {
             Replace-InCopy $copy "$app/Program.cs" 'options.Cookie.HttpOnly = true;' 'options.Cookie.HttpOnly = false;'
@@ -116,6 +147,42 @@ function Invoke-Mutation($copy, $group) {
         }
         '08-cancelled-warning' {
             Replace-InCopy $copy "$app/Views/Events/Details.cshtml" 'This Event has been cancelled.' 'Event update.'
+        }
+        '10-category-edit' {
+            $old = '(DbUpdateConcurrencyException)' + "`n`t`t{`n`t`t`treturn NotFound();"
+            Replace-InCopy $copy "$app/Controllers/AdminCategoriesController.cs" $old ($old.Replace('(DbUpdateConcurrencyException)', '(DbUpdateConcurrencyException) when (id < 0)'))
+        }
+        '11-log-sql-number' {
+            Replace-InCopy $copy "$app/Controllers/HomeController.cs" '(cause as SqlException)?.Number' '(int?)null'
+        }
+        '12-event-edit-fk' {
+            $old = 'try { await _context.SaveChangesAsync(); }' + "`n`t`tcatch (DbUpdateException error) when (IsMissingCategory(error))"
+            Replace-InCopy $copy "$app/Controllers/EventsController.cs" $old ($old.Replace('when (IsMissingCategory(error))', 'when (!IsMissingCategory(error))'))
+        }
+        '13-admin-confirm-status' {
+            Replace-InCopy $copy "$app/Controllers/AdminController.cs" 'item.Status != EventStatus.Published || item.StartDateTime' 'item.StartDateTime'
+        }
+        { $_ -in '14-title-limit','15-location-limit','16-description-limit' } {
+            $field = @{ '14-title-limit' = 'Title'; '15-location-limit' = 'Location'; '16-description-limit' = 'Description' }[$group]
+            $limit = if ($field -eq 'Description') { 4000 } else { 200 }
+            $file = "$app/ViewModels/EventInputModel.cs"
+            $old = "[StringLength($limit)]`n`tpublic string $field"
+            Replace-InCopy $copy $file $old "public string $field"
+        }
+        '17-login-limit' {
+            Replace-InCopy $copy "$app/ViewModels/LoginViewModel.cs" '[StringLength(256)]' ''
+        }
+        '18-bootstrap-exclusive' {
+            Replace-InCopy $copy "$app/Data/ProductionBootstrap.cs" "@LockMode = N'Exclusive'" "@LockMode = N'Shared'"
+        }
+        '19-bootstrap-environment' {
+            Replace-InCopy $copy "$app/Program.cs" 'if (!app.Environment.IsProduction()) throw new InvalidOperationException("Bootstrap requires Production.");' ''
+        }
+        '20-password-verification' {
+            Replace-InCopy $copy "$app/Controllers/AccountController.cs" '_ = _userManager.PasswordHasher.VerifyHashedPassword(TimingUser, TimingHash.Value, model.Password);' '_ = TimingHash.Value;'
+        }
+        '21-hsts' {
+            Replace-InCopy $copy "$app/Program.cs" 'app.UseHsts();' ''
         }
     }
 }
@@ -232,7 +299,14 @@ function Test-ExpectedFailure($failure, $group) {
                     $message -cmatch '^\s*Assert\.Equal\(\) Failure: Values differ\s+Expected:\s+BadRequest\s+Actual:\s+NotFound\s*$'
             }
         }
-        '03-admin-list' { $message -match 'Assert\.True\(\) Failure|Expected: BadRequest(?s:.*)Actual: OK' }
+        { $_ -in '03-admin-list','03-admin-id-tie','03-admin-size' } {
+            $failure.test -ceq 'CampusEvents.Tests.OrganizerEventHttpTests.AdminRowsAreOrderedAndUnsupportedSizeIsBadRequest' -and
+                $(switch ($group) {
+                    '03-admin-list' { $message -cmatch '\A\s*Admin event start-time order changed\.\s*\z' }
+                    '03-admin-id-tie' { $message -cmatch '\A\s*Admin event ID tie-break order changed\.\s*\z' }
+                    '03-admin-size' { $message -cmatch '\A\s*Assert\.Equal\(\) Failure: Values differ\s+Expected:\s+BadRequest\s+Actual:\s+OK\s*\z' }
+                })
+        }
         '04-cookie' { $message -match 'Assert\.Contains(?s:.*); (secure|httponly)' }
         '05-password' {
             $failure.test -cmatch '\(longEmail: False\)$' -and
@@ -244,6 +318,36 @@ function Test-ExpectedFailure($failure, $group) {
         }
         '07-registration-index' { $message -match '(?i)(duplicate key|IX_Registrations_UserId_EventId)' -and $failure.stack -match 'RegistrationService\.TryRegisterAsync' }
         '08-cancelled-warning' { $message -match 'Assert\.Contains(?s:.*)This Event has been cancelled' }
+        '10-category-edit' { $message -match 'Expected:\s+NotFound\s+Actual:\s+InternalServerError\s*$' }
+        '11-log-sql-number' { $message -ceq 'Correlated SQL diagnostic omitted expected error number 4060.' }
+        '12-event-edit-fk' { $message -match 'Expected:\s+OK\s+Actual:\s+InternalServerError\s*$' }
+        '13-admin-confirm-status' { $message -match 'Expected:\s+(?:Found|Redirect)\s+Actual:\s+OK\s*$' }
+        { $_ -in '14-title-limit','15-location-limit','16-description-limit' } {
+            $field = @{ '14-title-limit' = 'Title'; '15-location-limit' = 'Location'; '16-description-limit' = 'Description' }[$group]
+            $failure.test -cmatch "\(field: `"$field`"," -and $message -match 'Expected:\s+OK\s+Actual:\s+(?:Found|Redirect)\s*$'
+        }
+        '17-login-limit' { $message -match 'Expected:\s+OK\s+Actual:\s+InternalServerError\s*$' }
+        '18-bootstrap-exclusive' { $message -match 'Expected:\s+0\s+Actual:\s+1\s*$' }
+        '19-bootstrap-environment' { $message -match 'Assert\.Contains\(\) Failure(?s:.*)Bootstrap requires Production\.' }
+        '20-password-verification' { $message -match 'Expected:\s+1\s+Actual:\s+0\s*$' }
+        '21-hsts' { $message -ceq 'Production HTTPS response omitted HSTS.' }
+    }
+}
+
+$adminOrderingTest = 'CampusEvents.Tests.OrganizerEventHttpTests.AdminRowsAreOrderedAndUnsupportedSizeIsBadRequest'
+$statusMismatch = "Assert.Equal() Failure: Values differ`nExpected: BadRequest`nActual:   OK"
+$classifierControls = @(
+    @{ test = $adminOrderingTest; message = 'Admin event start-time order changed.'; expected = $true }
+    @{ test = $adminOrderingTest; message = 'Admin event ID tie-break order changed.'; expected = $false }
+    @{ test = $adminOrderingTest; message = $statusMismatch; expected = $false }
+    @{ test = $adminOrderingTest; message = "Assert.True() Failure`nExpected: True`nActual: False"; expected = $false }
+    @{ test = $adminOrderingTest; message = "Unrelated failure`n$statusMismatch"; expected = $false }
+    @{ test = $adminOrderingTest; message = $statusMismatch.Replace('Actual:   OK', 'Actual:   InternalServerError'); expected = $false }
+    @{ test = "${adminOrderingTest}Unrelated"; message = $statusMismatch; expected = $false }
+)
+foreach ($control in $classifierControls) {
+    if ((Test-ExpectedFailure $control '03-admin-list') -ne $control.expected) {
+        throw "Unexpected admin-list classification: $($control.test): $($control.message)"
     }
 }
 
@@ -273,7 +377,7 @@ try {
         'Server=(localdb)\MSSQLLocalDB;Database=master;Integrated Security=True;TrustServerCertificate=True', 'Process')
     $baselineCopy = Copy-Snapshot 'baseline'
     $baselineBuild = Build-Copy $baselineCopy
-    foreach ($group in @($groups.Keys) + @('09-combined')) {
+    foreach ($group in $runs) {
         $record = [ordered]@{ group = $group; status = 'INCONCLUSIVE'; baseline = $null; replacements = @(); mutant = $null; note = $null }
         $results.Add($record)
         try {
@@ -321,7 +425,7 @@ try {
     $afterJson = Get-RepositorySnapshot | ConvertTo-Json -Depth 8
     $afterJson | Set-Content -LiteralPath (Get-ChildPath $root 'repository-after.json') -Encoding UTF8
     $intact = $beforeJson -ceq $afterJson
-    [ordered]@{ repositoryIntact = $intact; baselineBuild = $baselineBuild; groups = @($results.ToArray()) } | ConvertTo-Json -Depth 14 |
+[ordered]@{ repositoryIntact = $intact; baselineBuild = $baselineBuild; classifierControls = $classifierControls.Count; groups = @($results.ToArray()) } | ConvertTo-Json -Depth 14 |
         Set-Content -LiteralPath (Get-ChildPath $root 'results.json') -Encoding UTF8
     if (!$intact) { throw 'Repository changed during the run. Inspect both snapshots.' }
 }

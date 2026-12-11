@@ -59,29 +59,29 @@ else
 						class="button-secondary">View Registrations</a>
 					@if (eventItem.Status == EventStatus.Draft)
 					{
-						<a asp-action="DraftDetails" asp-route-id="@eventItem.Id" class="button-secondary">View Draft</a>
-						<a asp-controller="Events" asp-action="Edit" asp-route-id="@eventItem.Id" class="button-secondary">Edit</a>
+						<a asp-action="DraftDetails" asp-route-id="@eventItem.Id" class="button-secondary" aria-label="View Draft @eventItem.Title">View Draft</a>
+						<a asp-controller="Events" asp-action="Edit" asp-route-id="@eventItem.Id" class="button-secondary" aria-label="Edit @eventItem.Title">Edit</a>
 						@if (eventItem.StartDateTime > now)
 						{
 							<form asp-controller="Events" asp-action="Publish" asp-route-id="@eventItem.Id" method="post"
 								asp-antiforgery="true" class="event-action-form">
-								<button type="submit" class="button-primary">Publish</button>
+								<button type="submit" class="button-primary" aria-label="Publish @eventItem.Title">Publish</button>
 							</form>
 						}
-						<a asp-controller="Events" asp-action="Delete" asp-route-id="@eventItem.Id" class="button-danger">Delete Draft</a>
+						<a asp-controller="Events" asp-action="Delete" asp-route-id="@eventItem.Id" class="button-danger" aria-label="Delete Draft @eventItem.Title">Delete Draft</a>
 					}
 					else if (eventItem.Status == EventStatus.Published)
 					{
-						<a asp-action="Details" asp-route-id="@eventItem.Id" class="button-secondary">View Details</a>
-						<a asp-controller="Events" asp-action="Edit" asp-route-id="@eventItem.Id" class="button-secondary">Edit</a>
+						<a asp-action="Details" asp-route-id="@eventItem.Id" class="button-secondary" aria-label="View Details for @eventItem.Title">View Details</a>
+						<a asp-controller="Events" asp-action="Edit" asp-route-id="@eventItem.Id" class="button-secondary" aria-label="Edit @eventItem.Title">Edit</a>
 						@if (eventItem.StartDateTime > now)
 						{
-							<a asp-controller="Events" asp-action="ConfirmCancellation" asp-route-id="@eventItem.Id" class="button-danger" aria-label="Cancel @eventItem.Title">Cancel Event</a>
+							<a asp-controller="Events" asp-action="ConfirmCancellation" asp-route-id="@eventItem.Id" class="button-danger" aria-label="Cancel Event: @eventItem.Title">Cancel Event</a>
 						}
 					}
 					else if (eventItem.Status == EventStatus.Cancelled)
 					{
-						<a asp-action="Details" asp-route-id="@eventItem.Id" class="button-secondary">View Details</a>
+						<a asp-action="Details" asp-route-id="@eventItem.Id" class="button-secondary" aria-label="View Details for @eventItem.Title">View Details</a>
 					}
 				</div>
 			</article>

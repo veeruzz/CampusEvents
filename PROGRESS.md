@@ -69,10 +69,10 @@ Codex y Claude comparten este único checkout. Este tablero es la referencia com
 
 | Campo | Valor |
 |---|---|
-| Turno de escritura | **LIBRE** |
-| Tarea | Claude terminó la reverificación C01–C19 y la evaluación final. Codex será el siguiente agente, encargado de la última remediación, pero **permanece inactivo** hasta que se cumplan tres condiciones: commit documental finalizado, integridad del repositorio verificada e instrucciones definitivas del propietario recibidas |
-| Base | final-remediation-02, Release funcional en 0dfffcb, HEAD 12a45e3 |
-| Actualizado | 2026-12-10, noche (UTC−04:00). Cierre documental en el commit siguiente a 12a45e3, sin cambios funcionales |
+| Turno de escritura | **CODEX** |
+| Tarea | Remediación local definitiva autorizada por el propietario |
+| Base | final-remediation-02, e9862c5ff01404bdc40273e5a5a598f0bab858d2 |
+| Actualizado | 2026-12-10. Rama, HEAD, árbol limpio y git fsck comprobados al tomar el turno. |
 
 **Roles.** Codex implementa y corrige. Claude audita sin modificar código, pruebas, workflows ni Release. El propietario decide los cambios de rol, las autorizaciones y las discrepancias.
 
@@ -175,3 +175,24 @@ Ningún Edge, Node ni proceso de pruebas de la auditoría sigue abierto, y no ha
 | `check`, `revoke` y `offline` del 2026-12-10 | Archivos y SHA-256 en `CLAUDE-REVERIFICATION.md`, sección 8 |
 | `b3.mjs check` fallido | `w\logs\b3.mjs-1796883701777.json` `3995FBEAEB09979C37BE3D9B9D1686F0BB517FF3969EE8D5AE988F4B93A52133` |
 | Escenarios HTTP | `w\logs\v1.mjs-1796880388594.json`, `v2.mjs-1796880592014.json`, `b2.mjs-1796878867127.json` |
+
+## Plan de remediación definitiva
+
+| Hallazgos | Trabajo y evidencia requerida |
+|---|---|
+| C02, C17, bonificaciones | HTTP determinista y SQL real, estado persistido, referencia y diagnóstico acotado |
+| A1, C18 | Aviso y versiones oficiales, auditoría NuGet y comprobación local del workflow |
+| C09, C14 | Aserciones históricas, controles negativos y resultados individuales por mutación |
+| A2–A6, C13, C16 | HTML y validación HTTP, navegador autenticado, teclado y tamaños; registrar límites de zoom y lector |
+| C04, C10 | 106 filas contrastadas, README ejecutado en copia local fuera de OneDrive |
+| C12, C15 | Presentar opciones y recomendación antes de cambios de sesión o de reglas |
+| Armado de Release | Suite Debug y Release, commit limpio, ZIP y SHA-256; CI/CD, Azure y videos requieren evidencia externa |
+
+### Resultados locales de la remediación definitiva
+
+- C02 devuelve HTTP 404 cuando otra conexión elimina la categoría entre la lectura y el UPDATE. La prueba HTTP determinista comprueba la respuesta y la integridad en LocalDB.
+- A1 actualiza Identity y EF a 10.0.16, con `net10.0`. NuGet no devolvió avisos para dependencias directas o transitivas. C18 actualiza las acciones de artefactos a upload v7 y download v8.
+- C09 detectó 22 grupos de mutación por separado, con siete controles del clasificador. Se conservaron las 115 pruebas originales y sus aserciones. El Release corregido pasó 147 casos.
+- A2–A6 y C13 se verificaron en Edge en las páginas y tamaños indicados en la RTM. El foco medido tuvo un contraste mínimo de 7,37:1. Zoom real y lector de pantalla siguen sin verificar.
+- El primer ensayo de la bonificación de errores detectó que el 500 autenticado mostraba el correo de la cuenta. El layout corregido excluye la navegación y el estado de cuenta de esa página. El ensayo posterior verificó las dos bonificaciones, seis huellas de tablas intactas, cero infracciones de restricciones, catálogo ONLINE y puerto de ensayo libre. Se conserva la discrepancia del código de salida del lanzador junto con el informe y la comprobación SQL posterior.
+- C04 y C10 se actualizaron en la RTM y el README. Las decisiones de C12 y C15 se presentan en [Final-Remediation-Decisions.md](docs/Final-Remediation-Decisions.md). Los resultados de la edición local, el empaquetado y los elementos pendientes de comprobación externa figuran en la [RTM](RTM.MD).

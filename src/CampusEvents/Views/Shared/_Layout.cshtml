@@ -2,9 +2,16 @@
 @using Microsoft.AspNetCore.Authorization
 @inject IAuthorizationService Authorization
 @{
-	var canAdmin = Model is not ErrorViewModel && User.Identity?.IsAuthenticated == true &&
+	string? CurrentPage(string controller, string action) =>
+		string.Equals(ViewContext.RouteData.Values["controller"] as string, controller, StringComparison.OrdinalIgnoreCase) &&
+		string.Equals(ViewContext.RouteData.Values["action"] as string, action, StringComparison.OrdinalIgnoreCase)
+			? "page" : null;
+
+	var showAccountNavigation = Model is not ErrorViewModel;
+	var signedIn = showAccountNavigation && User.Identity?.IsAuthenticated == true;
+	var canAdmin = signedIn &&
 		(await Authorization.AuthorizeAsync(User, Context, RoleNames.CurrentAdministrator)).Succeeded;
-	var canOrganize = Model is not ErrorViewModel && User.Identity?.IsAuthenticated == true &&
+	var canOrganize = signedIn &&
 		(await Authorization.AuthorizeAsync(User, Context, RoleNames.CurrentOrganizer)).Succeeded;
 }
 
@@ -29,35 +36,35 @@
 					<li>
 						<a class="site-nav-link"
 							asp-controller="Home"
-							asp-action="Index">Home</a>
+							asp-action="Index" aria-current="@CurrentPage("Home", "Index")">Home</a>
 					</li>
 					<li>
 						<a class="site-nav-link"
 							asp-controller="Events"
-							asp-action="Index">Events</a>
+							asp-action="Index" aria-current="@CurrentPage("Events", "Index")">Events</a>
 					</li>
 					<li>
 						<a class="site-nav-link"
 							asp-controller="Home"
-							asp-action="Privacy">Privacy</a>
+							asp-action="Privacy" aria-current="@CurrentPage("Home", "Privacy")">Privacy</a>
 					</li>
 
-					@if (User.Identity?.IsAuthenticated == true)
+					@if (signedIn)
 					{
 						<li>
 							<a class="site-nav-link"
 								asp-controller="Participant"
-								asp-action="Index">Participant Area</a>
+								asp-action="Index" aria-current="@CurrentPage("Participant", "Index")">Participant Area</a>
 						</li>
 						<li>
-							<a class="site-nav-link" asp-controller="Registrations" asp-action="Mine">
+							<a class="site-nav-link" asp-controller="Registrations" asp-action="Mine" aria-current="@CurrentPage("Registrations", "Mine")">
 								My Registrations
 							</a>
 						</li>
 						@if (canAdmin)
 						{
 							<li>
-								<a class="site-nav-link" asp-controller="Admin" asp-action="Index">
+								<a class="site-nav-link" asp-controller="Admin" asp-action="Index" aria-current="@CurrentPage("Admin", "Index")">
 									Administration
 								</a>
 							</li>
@@ -67,31 +74,31 @@
 							<li>
 								<a class="site-nav-link"
 									asp-controller="Events"
-									asp-action="Manage">
+									asp-action="Manage" aria-current="@CurrentPage("Events", "Manage")">
 									Organizer Events
 								</a>
 							</li>
 						}
 					}
-					else
+					else if (showAccountNavigation)
 					{
 						<li>
 							<a class="site-nav-link"
 								asp-controller="Account"
-								asp-action="Register">Register</a>
+								asp-action="Register" aria-current="@CurrentPage("Account", "Register")">Register</a>
 						</li>
 						<li>
 							<a class="site-nav-link"
 								asp-controller="Account"
-								asp-action="Login">Login</a>
+								asp-action="Login" aria-current="@CurrentPage("Account", "Login")">Login</a>
 						</li>
 					}
 				</ul>
 
-				@if (User.Identity?.IsAuthenticated == true)
+				@if (signedIn)
 				{
 					<div class="auth-status">
-						<span>@User.Identity.Name</span>
+						<span>@User.Identity?.Name</span>
 
 						@if (canOrganize)
 						{
@@ -120,7 +127,7 @@
 	</header>
 
 	<main id="main-content" tabindex="-1" class="site-shell page-content">
-		@if (TempData["AccountNotice"] is string accountNotice)
+		@if (showAccountNavigation && TempData["AccountNotice"] is string accountNotice)
 		{
 			<p class="account-notice" role="status">@accountNotice</p>
 		}
