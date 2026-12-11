@@ -69,10 +69,10 @@ Codex y Claude comparten este único checkout. Este tablero es la referencia com
 
 | Campo | Valor |
 |---|---|
-| Turno de escritura | **CODEX** |
-| Tarea | Remediación local definitiva autorizada por el propietario |
-| Base | final-remediation-02, e9862c5ff01404bdc40273e5a5a598f0bab858d2 |
-| Actualizado | 2026-12-10. Rama, HEAD, árbol limpio y git fsck comprobados al tomar el turno. |
+| Turno de escritura | **LIBRE** |
+| Tarea | Remediación local, Release y respaldo verificados. C12 y C15 quedan pendientes de decisión del propietario. |
+| Base | final-remediation-02, commit funcional ef7eac35484159d193ddc67855d09fd4e327d7d1 |
+| Actualizado | Cierre local de la remediación definitiva. |
 
 **Roles.** Codex implementa y corrige. Claude audita sin modificar código, pruebas, workflows ni Release. El propietario decide los cambios de rol, las autorizaciones y las discrepancias.
 
@@ -196,3 +196,10 @@ Ningún Edge, Node ni proceso de pruebas de la auditoría sigue abierto, y no ha
 - A2–A6 y C13 se verificaron en Edge en las páginas y tamaños indicados en la RTM. El foco medido tuvo un contraste mínimo de 7,37:1. Zoom real y lector de pantalla siguen sin verificar.
 - El primer ensayo de la bonificación de errores detectó que el 500 autenticado mostraba el correo de la cuenta. El layout corregido excluye la navegación y el estado de cuenta de esa página. El ensayo posterior verificó las dos bonificaciones, seis huellas de tablas intactas, cero infracciones de restricciones, catálogo ONLINE y puerto de ensayo libre. Se conserva la discrepancia del código de salida del lanzador junto con el informe y la comprobación SQL posterior.
 - C04 y C10 se actualizaron en la RTM y el README. Las decisiones de C12 y C15 se presentan en [Final-Remediation-Decisions.md](docs/Final-Remediation-Decisions.md). Los resultados de la edición local, el empaquetado y los elementos pendientes de comprobación externa figuran en la [RTM](RTM.MD).
+
+### Cierre y entrega del turno
+
+- Commit funcional `ef7eac35484159d193ddc67855d09fd4e327d7d1`, árbol `9e62e4f97b5d13df99c3394e811fb4cb97946558`. El clon limpio pasó 147/147 en Debug y Release. Se verificaron 441 aserciones históricas, además de la presencia de los 115 casos.
+- ZIP definitivo `cems-release-ef7eac3.zip`, 144 entradas, SHA-256 `63CD26782F8540A3263745C290A2E52CB1601FEAE79B1BB2D32247C957C5B7C2`. El paquete extraído sirvió el catálogo local en HTTPS. Se verificaron los tres ZIP históricos.
+- Respaldo persistente `C:\Users\iande\CampusEvents-Evidencias\2026-12-10-remediacion-definitiva-ef7eac3`. Coinciden los 136 originales y sus copias. El manifiesto abarca 137 archivos y su SHA-256 es `12A0E3D0062BF6DCB90B3599574A606065E0647DA9538C4DEA1BBB7BEFAD400D`. También se verificaron los 355 archivos del respaldo histórico.
+- El estudio del lanzador reprodujo el ExitCode ausente y verificó la corrección con procesos de salida conocida. Zoom real, lector de pantalla y comprobaciones alojadas siguen pendientes. Se entrega el turno en estado **LIBRE**. [Informe definitivo](docs/Definitive-Remediation.md)

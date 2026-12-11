@@ -60,4 +60,4 @@ The gated Azure workflow is prepared locally. A live URL and hosted CI/CD run wi
 
 The local checkout uses `final-remediation-02`. The workflows expect an approved integration branch named `main` for pull request CI and promotion. See the Azure handoff for branch integration, environment approval, migration and smoke-test steps.
 
-The local Release from `0dfffcb018df16233a5137fff0d61eac8dd04f07` passed all 137 SQL Server tests. The ZIP and its SHA-256 are in `artifacts/second-remediation`. See [SECOND-REMEDIATION.md](SECOND-REMEDIATION.md) for the artifact digest, HTTPS evidence, visual checks and pending hosted verification.
+The definitive local Release was built from a clean clone of `ef7eac35484159d193ddc67855d09fd4e327d7d1`. Debug and Release each passed 147 SQL Server cases. The tested package is `artifacts/definitive-remediation/cems-release-ef7eac3.zip` with SHA-256 `63CD26782F8540A3263745C290A2E52CB1601FEAE79B1BB2D32247C957C5B7C2`. The extracted package passed the local HTTPS catalog check. See [Definitive remediation](docs/Definitive-Remediation.md) for the evidence and hosted delivery requirements.
